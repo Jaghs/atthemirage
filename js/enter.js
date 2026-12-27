@@ -30,7 +30,7 @@
     // (its page, styles, code and the wall's tiny photos) so it opens from the cache.
     window.addEventListener('load', () => {
         if (navigator.connection && navigator.connection.saveData) return;
-        [link.getAttribute('href'), 'css/gallery.css' + version, 'js/haze.js' + version, 'js/gallery.js' + version].forEach((href) => {
+        [link.getAttribute('href'), 'css/gallery.css' + version, 'js/gallery.js' + version].forEach((href) => {
             const link = document.createElement('link');
             link.rel = 'prefetch';
             link.href = href;
@@ -39,7 +39,7 @@
         (window.PHOTOS || []).forEach((photo) => {
             const img = new Image();
             img.fetchPriority = 'low';
-            img.src = photo.small;
+            img.src = photo.wall;
         });
     });
 

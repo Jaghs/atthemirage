@@ -49,31 +49,6 @@
     opacity: 0;
 }
 
-/* The photos, seen through hot air: they come and go by melting (haze.js), so what's
-   on the page itself is only there to be pressed and to be read aloud */
-.haze {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-
-body:not(.has-haze) .haze,
-.has-haze .tile-photo img {
-    display: none;
-}
-
-.has-haze .tile-photo {
-    box-shadow: none;
-}
-
-.has-haze.gallery-page::before,
-.has-haze.gallery-page::after {
-    display: none;
-}
-
 /* Closing instantly (going back on a phone): nothing animates for a moment */
 .is-instant *,
 .is-instant *::before,
@@ -287,7 +262,7 @@ body:not(.has-haze) .haze,
     border-radius: 12px;
 }
 
-/* While choosing, the wall is gone and can't be pressed by accident */
+/* While choosing, the wall is out of the way and can't be pressed by accident */
 .is-choosing .wall {
     pointer-events: none;
 }

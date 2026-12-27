@@ -45,80 +45,6 @@
         return asked.get(url);
     }
 
-    // ------------------------------------------------------------------ haze
-
-    // The wall is drawn through hot air (haze.js); plain pictures if that can't be
-    const canvas = document.querySelector('.haze');
-    let haze = null;
-    try { haze = window.createHaze && window.createHaze(canvas); } catch (e) {}
-    document.body.classList.toggle('has-haze', !!haze);
-
-    // Everything on the wall melts into the haze, or comes back out of it, starting
-    // at one point and spreading from there
-    let veil = { from: 1, to: 1, start: 0, takes: 1, spread: 0, x: 0, y: 0 };
-    function melt(to, { takes = 420, spread = 260, x = window.innerWidth / 2, y = window.innerHeight / 2 } = {}) {
-        const now = performance.now();
-        veil = { from: meltAt(veil.x, veil.y, now), to, start: now, takes, spread, x, y };
-    }
-    function meltAt(x, y, now) {
-        const far = Math.hypot(x - veil.x, y - veil.y) / Math.hypot(window.innerWidth, window.innerHeight);
-        const p = Math.min(1, Math.max(0, (now - veil.start - far * veil.spread) / veil.takes));
-        return veil.from + (veil.to - veil.from) * (1 - Math.pow(1 - p, 3));
-    }
-
-    // The light: around the mouse, or in the middle of a touch screen
-    const light = { x: window.innerWidth / 2, y: window.innerHeight * 0.45, r: 0, goal: 0, toX: window.innerWidth / 2, toY: window.innerHeight * 0.45 };
-    if (hovers) {
-        document.addEventListener('pointermove', (event) => {
-            if (event.pointerType !== 'mouse') return;
-            light.toX = event.clientX;
-            light.toY = event.clientY;
-            light.goal = Math.min(620, Math.max(320, window.innerWidth * 0.27));
-        }, { passive: true });
-        document.addEventListener('mouseleave', () => (light.goal = 0));
-    }
-
-    let pullX = 0, pullY = 0, wasX = 0, wasY = 0, wasAt = 0;
-    function drawHaze(now) {
-        const dt = Math.min(50, now - wasAt || 16);
-        wasAt = now;
-        // How fast the wall moves, whoever moves it, softened
-        const x = isSet() ? 0 : offX, y = isSet() ? -wall.scrollTop : offY;
-        const soft = 1 - Math.exp(-dt / 90), clip = (v) => Math.max(-1, Math.min(1, v));
-        pullX += (clip((x - wasX) / dt / 2.6) - pullX) * soft;
-        pullY += (clip((y - wasY) / dt / 2.6) - pullY) * soft;
-        if (Math.abs(x - wasX) + Math.abs(y - wasY) > 4000) pullX = pullY = 0; // it jumped, unseen
-        wasX = x;
-        wasY = y;
-        if (!hovers) {
-            light.toX = window.innerWidth / 2;
-            light.toY = window.innerHeight * 0.45;
-            light.goal = Math.min(window.innerWidth * 0.62, 340);
-        }
-        const near = 1 - Math.exp(-dt / 70);
-        light.x += (light.toX - light.x) * near;
-        light.y += (light.toY - light.y) * near;
-        light.r += (light.goal - light.r) * near * 0.6;
-        const shown = [];
-        const w = window.innerWidth, h = window.innerHeight, set = isSet(), down = set ? -wall.scrollTop : offY;
-        for (const tile of tiles) {
-            const left = tile.x + (set ? 0 : offX) + (cellW - tile.width) / 2;
-            const top = tile.y + down + (cellH - tile.height) / 2;
-            if (left > w + 60 || top > h + 60 || left + tile.width < -60 || top + tile.height < -60) continue;
-            tile.lit += ((tile.over && !dragging ? 1 : 0) - tile.lit) * near;
-            if (tile.lifted) continue;
-            const grow = tile.lit * 0.03;
-            shown.push({
-                left: left - tile.width * grow / 2, top: top - tile.height * grow / 2,
-                width: tile.width * (1 + grow), height: tile.height * (1 + grow),
-                photo: tile.texture, lit: tile.lit, seed: tile.index,
-                melt: meltAt(left + tile.width / 2, top + tile.height / 2, now),
-            });
-        }
-        haze.draw(shown, { time: now / 1000 % 1000, pull: calm ? [0, 0] : [pullX, pullY], light: [light.x, light.y, light.r], ground: Math.min(260, h * 0.27) });
-    }
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse)').matches;
-
     // ---------------------------------------------------------------- places
 
     // A place for each country that has photos, with the most photographed first
@@ -353,9 +279,7 @@
             const label = document.createElement('span');
             label.className = 'tile-label';
             tile.append(frame, label);
-            const entry = { el: tile, img, colour, frame, label, index: -1, lit: 0, x: 0, y: 0 };
-            frame.addEventListener('pointerenter', (event) => (entry.over = event.pointerType === 'mouse'));
-            frame.addEventListener('pointerleave', () => (entry.over = false));
+            const entry = { el: tile, img, colour, frame, label, index: -1 };
             tile.addEventListener('click', (event) => {
                 if (suppressClick) {
                     suppressClick = false; // that was the end of a mouse drag
@@ -386,9 +310,7 @@
                 if (tile.col !== col || tile.row !== row) {
                     tile.col = col;
                     tile.row = row;
-                    tile.x = col * cellW;
-                    tile.y = row * cellH;
-                    tile.el.style.transform = `translate(${ORIGIN + tile.x}px, ${ORIGIN + tile.y}px)`;
+                    tile.el.style.transform = `translate(${ORIGIN + col * cellW}px, ${ORIGIN + row * cellH}px)`;
                 }
                 fillTile(tile, photoAt(col, row));
             }
@@ -454,9 +376,7 @@
             const inRow = row === rows - 1 ? list.length - row * cols : cols;
             const left = (window.innerWidth - inRow * cellW) / 2;
             const x = left + (i - row * cols) * cellW;
-            tile.x = x;
-            tile.y = top + row * cellH;
-            tile.el.style.transform = `translate(${x}px, ${tile.y}px)`;
+            tile.el.style.transform = `translate(${x}px, ${top + row * cellH}px)`;
             fillTile(tile, list[i]);
         });
     }
@@ -466,23 +386,11 @@
         const photo = photos[index];
         const size = fit(photo, boxW, boxH);
         tile.index = index;
-        tile.width = size.width;
-        tile.height = size.height;
         tile.frame.style.width = size.width + 'px';
         tile.frame.style.height = size.height + 'px';
         tile.label.textContent = photo.title;
         tile.el.setAttribute('aria-label', [photo.title, photo.place || photo.group].filter(Boolean).join(', '));
         tile.el.dataset.index = index;
-        if (haze) {
-            tile.texture = haze.load(photo.small);
-            tile.texture.ready.then((there) => there && ready.add(photo.small));
-            // On a place's own page photos are bigger: the sharper copy takes over
-            if (isSet() && !saving) {
-                const better = haze.load(photo.src);
-                better.ready.then((there) => there && tile.index === index && (tile.texture = better));
-            }
-            return;
-        }
         tile.img.src = photo.wall;
         tile.img.alt = '';
         if (isSet() && !saving) sharpen(tile, photo, index);
@@ -517,8 +425,6 @@
             render();
             dirty = false;
         }
-        // (Behind an open photo, once everything has melted away, it can rest)
-        if (haze && !haze.lost && !(viewerOpen && performance.now() > veil.start + veil.takes + veil.spread + 60)) drawHaze(performance.now());
         requestAnimationFrame(frame);
     }
 
@@ -598,7 +504,7 @@
     // The best copy of a photo that's here already: if nothing else, the small
     // one from the wall. So there's never an empty frame to look at.
     const copies = (photo) => [photo.wall, photo.small, photo.src, photo.large];
-    const bestCopy = (photo) => copies(photo).filter((url) => ready.has(url)).pop() || (haze ? photo.small : photo.wall);
+    const bestCopy = (photo) => copies(photo).filter((url) => ready.has(url)).pop() || photo.wall;
 
     // Shows the open photo, and swaps in the sharper copies as they arrive
     function paint(photo) {
@@ -741,10 +647,7 @@
         if (closing && land) land();
     }
 
-    const lift = (tile) => tiles.forEach((t) => {
-        t.lifted = t === tile;
-        t.el.classList.toggle('is-lifted', t.lifted);
-    });
+    const lift = (tile) => tiles.forEach((t) => t.el.classList.toggle('is-lifted', t === tile));
 
     function open(tile, { keyboard, reopened } = {}) {
         landNow();
@@ -754,10 +657,8 @@
         current = tile.index;
         const photo = photos[current];
         const from = tile.frame.getBoundingClientRect();
-        const inColour = haze ? tile.lit > 0.5 : !tile.colour.hidden && tile.colour.complete && tile.colour.naturalWidth > 0;
+        const inColour = !tile.colour.hidden && tile.colour.complete && tile.colour.naturalWidth > 0;
         if (inColour && !isSet()) ready.add(photo.small);
-        // The rest of the wall melts away from around it
-        melt(1, { takes: 260, spread: 420, x: from.left + from.width / 2, y: from.top + from.height / 2 });
 
         viewer.hidden = false;
         viewer.scrollTop = 0;
@@ -769,7 +670,7 @@
         makeRoom(place(viewImg, photo));
         viewImg.style.transform = lookLike(from);
         // Starts as it looked on the wall (colour if hovered, b&w otherwise)
-        viewImg.style.filter = inColour && (haze || tile.el.matches(':hover')) ? 'none' : 'grayscale(1)';
+        viewImg.style.filter = inColour && tile.el.matches(':hover') ? 'none' : 'grayscale(1)';
         lift(tile);
         viewImg.getBoundingClientRect(); // apply the starting position before animating
 
@@ -874,8 +775,6 @@
         setSky(placeSky(group));
         hold();
         const tile = returnTile();
-        const home = tile ? tile.frame.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
-        melt(0, { takes: 420, spread: 380, x: home.left + home.width / 2, y: home.top + home.height / 2 });
         const finish = () => {
             closing = false;
             viewer.hidden = true;
@@ -1145,7 +1044,7 @@
 
     // --------------------------------------------------------- places filter
 
-    // One word at the top says where the photos are from. Pressing it melts the wall
+    // One word at the top says where the photos are from. Pressing it clears the wall
     // away and opens the places: big names on the sky, which takes the colours of
     // the one that's pointed at.
     const whereButton = document.querySelector('.where');
@@ -1189,7 +1088,6 @@
         document.body.classList.add('is-choosing');
         whereButton.setAttribute('aria-expanded', 'true');
         velX = velY = 0;
-        melt(1, { takes: 260, spread: 300, x: window.innerWidth, y: 0 });
         placeButtons.find((b) => b.dataset.group === chosen).focus({ preventScroll: true, focusVisible: false });
     }
 
@@ -1201,10 +1099,7 @@
         whereButton.setAttribute('aria-expanded', 'false');
         atlasGone = setTimeout(() => (atlas.hidden = true), 220);
         if (name && name !== chosen) choose(name);
-        else {
-            setSky(placeSky(chosen));
-            melt(0, { x: window.innerWidth, y: 0 });
-        }
+        else setSky(placeSky(chosen));
         whereButton.focus({ preventScroll: true, focusVisible: false });
     }
 
@@ -1263,13 +1158,11 @@
         if (waiting) return;
         landNow();
         wall.classList.add('is-switching');
-        melt(1, { takes: 220, spread: 120 });
         setTimeout(() => {
             changing();
             changing = null;
-            melt(0, { takes: 560, spread: 520 });
             requestAnimationFrame(() => wall.classList.remove('is-switching'));
-        }, 260);
+        }, 200);
     }
 
     function choose(name) {
@@ -1358,14 +1251,11 @@
     // Arriving: keep showing only the moving sky until every photo on the screen is
     // ready, then fade the whole wall in as one (a single cheap fade, rather than
     // dozens of photos animating while they load). The others follow by themselves.
-    const prepared = Promise.all(tiles.filter(onScreen).map((tile) => (haze ? tile.texture.ready : tile.img.decode().catch(() => {}))));
-    const handing = haze && setInterval(() => haze.take(3), 16);
+    const prepared = Promise.all(tiles.filter(onScreen).map((tile) => tile.img.decode().catch(() => {})));
     const atLeast = new Promise((resolve) => setTimeout(resolve, 150));
     const atMost = new Promise((resolve) => setTimeout(resolve, 4000));
     Promise.race([Promise.all([prepared, atLeast]), atMost]).then(() => {
         dirty = true;
-        clearInterval(handing);
-        melt(0, { takes: 900, spread: 900 });
         requestAnimationFrame(frame);
         requestAnimationFrame(() => {
             wall.classList.add('is-in');
@@ -1377,8 +1267,7 @@
             else showTouchHint();
         });
         // The rest of the wall, quietly, so there's never a gap however fast it's moved
-        if (haze && !saving) photos.forEach((photo) => haze.load(photo.small));
-        else if (!saving) {
+        if (!saving) {
             photos.forEach((photo) => {
                 const img = new Image();
                 img.fetchPriority = 'low';
