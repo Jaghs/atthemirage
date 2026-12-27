@@ -248,73 +248,73 @@ html.has-still body {
 @keyframes slit-3 { 50% { --s3: 0.3; } }
 @keyframes slit-4 { 50% { --s4: 0.18; } }
 
-/* The way in: the name and the word "Enter" in the same place, one of them there
-   and the other melted into the haze */
-.splash-page .hero {
-    padding: 0;
-    cursor: pointer; /* anywhere on the sky counts */
-}
-
-.hero h1 {
-    margin: 0;
-    font-weight: normal;
-}
-
+/* Enter: a fine arrow whose tail breaks up into slits of heat haze, each one
+   flickering slightly out of step. On hover the arrow glides forward and the
+   haze stretches out behind it. */
 .enter {
-    display: grid;
-    place-items: center;
-    padding: 48px 0;
-    text-decoration: none;
+    margin-top: clamp(32px, 5vw, 56px);
+    display: inline-flex;
+    padding: 16px 10px;
+    /* Slightly see-through at rest */
+    color: color-mix(in srgb, var(--ink) 65%, transparent);
+    transition: color 0.6s var(--ease), opacity 0.3s var(--ease);
 }
 
-.enter .title {
+.enter svg {
     display: block;
+    width: 132px;
+    height: 18px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.word .title {
-    font-size: clamp(60px, 17vw, 150px);
+.enter .haze,
+.enter .shaft {
+    transition: transform 0.7s var(--ease);
+}
+
+.enter .haze line {
+    opacity: var(--o);
+    animation: heat-haze 2.8s ease-in-out infinite;
+}
+
+.enter .haze line:nth-child(2) { animation-delay: -0.7s; }
+.enter .haze line:nth-child(3) { animation-delay: -1.4s; }
+.enter .haze line:nth-child(4) { animation-delay: -2.1s; }
+
+/* The slits only flicker in brightness, so they always stay in a clean line */
+@keyframes heat-haze {
+    0%, 100% { opacity: var(--o); }
+    50%      { opacity: calc(var(--o) * 0.4); }
+}
+
+/* Hover effects only for mouse users, so they don't stick after a tap on phones */
+@media (hover: hover) {
+    .enter:hover {
+        color: var(--ink);
+    }
+
+    .enter:hover .haze {
+        transform: translateX(3px);
+    }
+
+    .enter:hover .shaft {
+        transform: translateX(9px);
+    }
+}
+
+.enter:active {
+    opacity: 0.6;
 }
 
 .enter:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: -12px;
-    border-radius: 12px;
-}
-
-/* Melting: the letters break up into slits over their whole height, which get
-   thinner until nothing is left. (A browser that can't move this simply swaps
-   the one for the other.) */
-@property --gone { syntax: "<number>"; inherits: true; initial-value: 0; }
-
-.melt {
-    --gone: 0;
-    --slit: 0.0625em;
-    --melting: repeating-linear-gradient(to bottom,
-        #000 0 calc(var(--slit) * (1 - var(--gone))),
-        transparent calc(var(--slit) * (1 - var(--gone))) var(--slit));
-    grid-area: 1 / 1;
-    font-size: clamp(40px, 12vw, 150px); /* the slits keep to the size of the letters */
-    opacity: calc(1 - var(--gone) * var(--gone));
-    -webkit-mask-image: var(--melting);
-    mask-image: var(--melting);
-    transition: --gone 0.55s cubic-bezier(0.4, 0, 0.3, 1);
-}
-
-.enter:not(.is-near) .word,
-.enter.is-near .name {
-    --gone: 1;
-}
-
-/* What comes back waits until the other has begun to go */
-.enter.is-near .word,
-.enter:not(.is-near) .name {
-    transition-delay: 0.18s;
-}
-
-@media (prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse) {
-    .melt {
-        transition: none;
-    }
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+    border-radius: 4px;
 }
 
 /* The splash page can't be selected, dragged or long-pressed */
@@ -519,7 +519,8 @@ html.has-still body {
         slit-4 3.4s ease-in-out -2.8s infinite;
 }
 
-/* Leaving: the word dissolves into the sky while the ribbon blooms outward */
+/* Leaving through "enter": the title dissolves into the sky while the ribbon
+   blooms outward; the button fades a little sooner */
 .is-leaving .title {
     animation: dissolve 1s var(--ease) forwards;
     pointer-events: none;
@@ -532,6 +533,13 @@ html.has-still body {
     }
 }
 
+.is-leaving .enter,
+.is-leaving .back,
+.is-leaving .lost {
+    animation: leave 0.5s var(--ease) forwards;
+    pointer-events: none;
+}
+
 @keyframes leave {
     to {
         opacity: 0;
@@ -540,7 +548,8 @@ html.has-still body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .slits {
+    .slits,
+    .enter .haze line {
         animation: none;
     }
 }

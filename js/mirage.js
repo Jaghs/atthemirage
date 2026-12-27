@@ -172,8 +172,7 @@
     // Pages without a title (the gallery) start fully bloomed. Arriving from the
     // splash page, pick up the ribbon exactly where it was so the motion carries on.
     const title = document.querySelector('.title');
-    const REST = title ? 0.22 : 1;
-    let bloom = REST;
+    let bloom = title ? 0 : 1;
     let bloomTween = null;
     let time = 20; // start mid-drift rather than at t = 0
     let continuing = false;
@@ -191,8 +190,7 @@
     function anchorHeight() {
         if (!title) return 0.5;
         const rect = title.getBoundingClientRect();
-        // A little below its middle, so the letters stand on the purple, not the orange
-        return 1 - (rect.top + rect.height / 2) / window.innerHeight - 0.075;
+        return 1 - (rect.top + rect.height / 2) / window.innerHeight;
     }
 
     function easeInOut(p) {
@@ -256,7 +254,7 @@
         },
         reset() {
             bloomTween = null;
-            bloom = REST;
+            bloom = title ? 0 : 1;
             run();
         },
         handoff() {
