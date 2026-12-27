@@ -15,7 +15,9 @@ the originals themselves are never published to the website.
 
 Run it yourself with:  python tools/build_gallery.py   (needs: pip install pillow)
 """
+import colorsys
 import json
+import math
 import os
 import re
 import sys
@@ -175,6 +177,28 @@ def is_colour(image):
     return ImageStat.Stat(small.convert('HSV')).mean[1] > 12
 
 
+DUSK = ((77, 66, 153), (148, 69, 140), (235, 115, 82), (204, 84, 69))  # as in js/skies.js
+
+
+def sky_of(image):
+    """Four colours for the sky behind an opened photo: the photo's own hues, mixed
+    with the site's dusk sky, so every photo has its own and all of them belong here."""
+    small = image.convert('RGB').resize((64, 64), Image.BILINEAR).quantize(8, kmeans=4).convert('RGB')
+    found = [(n, *colorsys.rgb_to_hsv(*(v / 255 for v in rgb))) for n, rgb in small.getcolors()]
+    # What counts: how much of the photo it is, how colourful and how light
+    found.sort(key=lambda c: c[0] ** 0.5 * (0.05 + c[2]) * (0.2 + c[3]), reverse=True)
+    top = found[:4] * 4
+    # The coolest colour goes at the top and the warmest below, as at sunset
+    warmth = lambda c: math.cos((c[1] - 0.07) * 2 * math.pi) * c[2]
+    picked = sorted(top[:4], key=warmth)
+    out = []
+    for (_, h, s, _), light, dusk in zip(picked, (0.58, 0.60, 0.88, 0.72), DUSK):
+        own = colorsys.hsv_to_rgb(h, min(0.8, s * 1.3), light)
+        rgb = [o * 0.55 + d / 255 * 0.45 for o, d in zip(own, dusk)]
+        out.append('#' + ''.join(f'{round(v * 255):02x}' for v in rgb))
+    return out
+
+
 def spread(photos):
     """Order the photos so ones shot close together in the same place (like a set
     of portraits) never sit next to each other on the wall, which repeats them in
@@ -253,6 +277,7 @@ def main():
                       'width': width, 'height': height})
         if is_colour(image):
             entry['colour'] = True
+        entry['sky'] = sky_of(image)
         entry['_taken'] = taken
         photos.append(entry)
         print(f'  {filename}  ->  {title}' + (f'  [{group}]' if group else ''))

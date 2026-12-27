@@ -16,7 +16,13 @@ window.PHOTOS = [
         "large": "images/gallery/world-trade-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#666596",
+            "#8e6f93",
+            "#dba7a0",
+            "#ba8584"
+        ]
     },
     {
         "id": "chinatown",
@@ -33,7 +39,13 @@ window.PHOTOS = [
         "large": "images/gallery/chinatown-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#334696",
+            "#976f86",
+            "#e59d81",
+            "#c17969"
+        ]
     },
     {
         "id": "essex-house",
@@ -50,7 +62,13 @@ window.PHOTOS = [
         "large": "images/gallery/essex-house-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#495a96",
+            "#6c5f93",
+            "#a78da0",
+            "#967784"
+        ]
     },
     {
         "id": "alley",
@@ -67,7 +85,13 @@ window.PHOTOS = [
         "large": "images/gallery/alley-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#6a6f8c",
+            "#8e738a",
+            "#e0af96",
+            "#be8b72"
+        ]
     },
     {
         "id": "station",
@@ -84,7 +108,13 @@ window.PHOTOS = [
         "large": "images/gallery/station-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5f6f85",
+            "#97718a",
+            "#e5ab86",
+            "#c17833"
+        ]
     },
     {
         "id": "v",
@@ -101,7 +131,13 @@ window.PHOTOS = [
         "large": "images/gallery/v-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#335096",
+            "#555393",
+            "#8f86a0",
+            "#897084"
+        ]
     },
     {
         "id": "skyline",
@@ -118,7 +154,13 @@ window.PHOTOS = [
         "large": "images/gallery/skyline-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#425496",
+            "#685a93",
+            "#b999a0",
+            "#9e7884"
+        ]
     },
     {
         "id": "cascade-gardens",
@@ -135,7 +177,13 @@ window.PHOTOS = [
         "large": "images/gallery/cascade-gardens-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#696f7c",
+            "#8c7375",
+            "#deaf7b",
+            "#c1896b"
+        ]
     },
     {
         "id": "through-the-pines",
@@ -152,7 +200,13 @@ window.PHOTOS = [
         "large": "images/gallery/through-the-pines-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#505d96",
+            "#736093",
+            "#b495a0",
+            "#a27c84"
+        ]
     },
     {
         "id": "white-buddha",
@@ -169,7 +223,13 @@ window.PHOTOS = [
         "large": "images/gallery/white-buddha-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#586296",
+            "#866b93",
+            "#ddaba0",
+            "#b78b6b"
+        ]
     },
     {
         "id": "bow-river",
@@ -186,7 +246,13 @@ window.PHOTOS = [
         "large": "images/gallery/bow-river-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#3b4d96",
+            "#625493",
+            "#ad8ba0",
+            "#af7e84"
+        ]
     },
     {
         "id": "green-trail",
@@ -203,7 +269,13 @@ window.PHOTOS = [
         "large": "images/gallery/green-trail-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#3c4d96",
+            "#6f6093",
+            "#cbaf63",
+            "#a68b43"
+        ]
     },
     {
         "id": "weeknd",
@@ -220,7 +292,13 @@ window.PHOTOS = [
         "large": "images/gallery/weeknd-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#742f55",
+            "#973350",
+            "#e5573e",
+            "#c14b33"
+        ]
     },
     {
         "id": "golden-temple",
@@ -237,7 +315,13 @@ window.PHOTOS = [
         "large": "images/gallery/golden-temple-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#626d96",
+            "#897193",
+            "#d8af8a",
+            "#b18b62"
+        ]
     },
     {
         "id": "farm",
@@ -254,7 +338,13 @@ window.PHOTOS = [
         "large": "images/gallery/farm-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5e6296",
+            "#6e7356",
+            "#dcaf6e",
+            "#a88b45"
+        ]
     },
     {
         "id": "london-eye",
@@ -271,7 +361,13 @@ window.PHOTOS = [
         "large": "images/gallery/london-eye-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#604396",
+            "#863f93",
+            "#d16aa0",
+            "#b15384"
+        ]
     },
     {
         "id": "golden-night",
@@ -288,7 +384,13 @@ window.PHOTOS = [
         "large": "images/gallery/golden-night-1800.webp",
         "width": 917,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746881",
+            "#976157",
+            "#e58a3e",
+            "#c16e33"
+        ]
     },
     {
         "id": "chube",
@@ -305,7 +407,13 @@ window.PHOTOS = [
         "large": "images/gallery/chube-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5a5d96",
+            "#97728d",
+            "#e5ad95",
+            "#c13e33"
+        ]
     },
     {
         "id": "foggy-porto",
@@ -322,7 +430,13 @@ window.PHOTOS = [
         "large": "images/gallery/foggy-porto-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#6a6996",
+            "#8d6c93",
+            "#d7a4a0",
+            "#c17164"
+        ]
     },
     {
         "id": "lamplight",
@@ -338,7 +452,13 @@ window.PHOTOS = [
         "large": "images/gallery/lamplight-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#3b5296",
+            "#976e75",
+            "#e5a871",
+            "#c1875b"
+        ]
     },
     {
         "id": "low-tide",
@@ -354,7 +474,13 @@ window.PHOTOS = [
         "large": "images/gallery/low-tide-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#3f4f96",
+            "#7b6793",
+            "#e59f65",
+            "#c1794c"
+        ]
     },
     {
         "id": "window",
@@ -371,7 +497,13 @@ window.PHOTOS = [
         "large": "images/gallery/window-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#636796",
+            "#947392",
+            "#e5ac9a",
+            "#c18b78"
+        ]
     },
     {
         "id": "windy-cliff",
@@ -387,7 +519,13 @@ window.PHOTOS = [
         "large": "images/gallery/windy-cliff-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#334796",
+            "#534a93",
+            "#8e97a0",
+            "#896d84"
+        ]
     },
     {
         "id": "mar-aberto",
@@ -403,7 +541,13 @@ window.PHOTOS = [
         "large": "images/gallery/mar-aberto-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#6d6596",
+            "#916a93",
+            "#dfa2a0",
+            "#bf8484"
+        ]
     },
     {
         "id": "palace-view",
@@ -420,7 +564,13 @@ window.PHOTOS = [
         "large": "images/gallery/palace-view-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746e89",
+            "#97686f",
+            "#e5a169",
+            "#c18350"
+        ]
     },
     {
         "id": "bois-ii",
@@ -436,7 +586,13 @@ window.PHOTOS = [
         "large": "images/gallery/bois-ii-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#536f76",
+            "#80737e",
+            "#e1af75",
+            "#c18255"
+        ]
     },
     {
         "id": "the-coffee",
@@ -453,7 +609,13 @@ window.PHOTOS = [
         "large": "images/gallery/the-coffee-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#696b96",
+            "#8f7293",
+            "#e5ad9f",
+            "#c18176"
+        ]
     },
     {
         "id": "golden-gate-perhaps",
@@ -470,7 +632,13 @@ window.PHOTOS = [
         "large": "images/gallery/golden-gate-perhaps-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#4d5b96",
+            "#726293",
+            "#c49ea0",
+            "#c1786c"
+        ]
     },
     {
         "id": "pena-palace",
@@ -487,7 +655,13 @@ window.PHOTOS = [
         "large": "images/gallery/pena-palace-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#334596",
+            "#534993",
+            "#8270a0",
+            "#735a84"
+        ]
     },
     {
         "id": "outside-the-cafe",
@@ -504,7 +678,13 @@ window.PHOTOS = [
         "large": "images/gallery/outside-the-cafe-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746a8d",
+            "#976b87",
+            "#e5a88f",
+            "#c18574"
+        ]
     },
     {
         "id": "lisbon-nights-i",
@@ -521,7 +701,13 @@ window.PHOTOS = [
         "large": "images/gallery/lisbon-nights-i-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746666",
+            "#976d58",
+            "#e59b41",
+            "#c17d33"
+        ]
     },
     {
         "id": "jaghs",
@@ -538,7 +724,13 @@ window.PHOTOS = [
         "large": "images/gallery/jaghs-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5b6396",
+            "#907293",
+            "#daaf9e",
+            "#c18b81"
+        ]
     },
     {
         "id": "lisbon-nights-ii",
@@ -555,7 +747,13 @@ window.PHOTOS = [
         "large": "images/gallery/lisbon-nights-ii-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#744955",
+            "#974f50",
+            "#e5833e",
+            "#c16133"
+        ]
     },
     {
         "id": "tree",
@@ -572,7 +770,13 @@ window.PHOTOS = [
         "large": "images/gallery/tree-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#374996",
+            "#665993",
+            "#caaf4e",
+            "#a88b3b"
+        ]
     },
     {
         "id": "lisbon-nights-iii",
@@ -589,7 +793,13 @@ window.PHOTOS = [
         "large": "images/gallery/lisbon-nights-iii-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746b80",
+            "#976d7a",
+            "#e5a077",
+            "#c17358"
+        ]
     },
     {
         "id": "downtown",
@@ -606,7 +816,13 @@ window.PHOTOS = [
         "large": "images/gallery/downtown-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#3d4496",
+            "#635193",
+            "#b99ba0",
+            "#ac8684"
+        ]
     },
     {
         "id": "somewhere-in-paris",
@@ -623,7 +839,13 @@ window.PHOTOS = [
         "large": "images/gallery/somewhere-in-paris-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#334c96",
+            "#534b93",
+            "#9677a0",
+            "#c17e6a"
+        ]
     },
     {
         "id": "scary-bench",
@@ -640,7 +862,13 @@ window.PHOTOS = [
         "large": "images/gallery/scary-bench-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#706f79",
+            "#91736f",
+            "#d5af5a",
+            "#ac8b40"
+        ]
     },
     {
         "id": "lightbulb",
@@ -656,7 +884,13 @@ window.PHOTOS = [
         "large": "images/gallery/lightbulb-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#726d96",
+            "#977293",
+            "#e5ad9f",
+            "#c18b72"
+        ]
     },
     {
         "id": "bois-i",
@@ -673,7 +907,13 @@ window.PHOTOS = [
         "large": "images/gallery/bois-i-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#586096",
+            "#906b93",
+            "#e5ae9b",
+            "#c16653"
+        ]
     },
     {
         "id": "amour",
@@ -689,7 +929,13 @@ window.PHOTOS = [
         "large": "images/gallery/amour-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746a75",
+            "#97655f",
+            "#e5943e",
+            "#c17333"
+        ]
     },
     {
         "id": "cemetery",
@@ -705,7 +951,13 @@ window.PHOTOS = [
         "large": "images/gallery/cemetery-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5a5e96",
+            "#7e6293",
+            "#e5a07e",
+            "#c1765c"
+        ]
     },
     {
         "id": "sunset",
@@ -722,7 +974,13 @@ window.PHOTOS = [
         "large": "images/gallery/sunset-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#745b7a",
+            "#976275",
+            "#e58d67",
+            "#c1694f"
+        ]
     },
     {
         "id": "colorado-state-capitol",
@@ -739,7 +997,13 @@ window.PHOTOS = [
         "large": "images/gallery/colorado-state-capitol-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#6a6f96",
+            "#927393",
+            "#e2afa0",
+            "#c18b80"
+        ]
     },
     {
         "id": "denver-crossing",
@@ -756,7 +1020,13 @@ window.PHOTOS = [
         "large": "images/gallery/denver-crossing-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#334996",
+            "#5b5293",
+            "#c0a2a0",
+            "#c17a60"
+        ]
     },
     {
         "id": "hotel",
@@ -773,7 +1043,13 @@ window.PHOTOS = [
         "large": "images/gallery/hotel-1800.webp",
         "width": 1200,
         "height": 900,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#6b6f8d",
+            "#8f7385",
+            "#daaf86",
+            "#ba8b70"
+        ]
     },
     {
         "id": "verona-view",
@@ -790,7 +1066,13 @@ window.PHOTOS = [
         "large": "images/gallery/verona-view-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#74607a",
+            "#976070",
+            "#e59367",
+            "#c17452"
+        ]
     },
     {
         "id": "florence-view",
@@ -807,7 +1089,13 @@ window.PHOTOS = [
         "large": "images/gallery/florence-view-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#676996",
+            "#976f8b",
+            "#b6af5e",
+            "#a48b57"
+        ]
     },
     {
         "id": "kyoto-dusk",
@@ -824,7 +1112,13 @@ window.PHOTOS = [
         "large": "images/gallery/kyoto-dusk-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#333e96",
+            "#614493",
+            "#e5ab76",
+            "#c17f5c"
+        ]
     },
     {
         "id": "family-mart",
@@ -841,7 +1135,13 @@ window.PHOTOS = [
         "large": "images/gallery/family-mart-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5d6f7c",
+            "#7a7367",
+            "#e5ae8c",
+            "#c18874"
+        ]
     },
     {
         "id": "stop",
@@ -858,7 +1158,13 @@ window.PHOTOS = [
         "large": "images/gallery/stop-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#706e96",
+            "#97718c",
+            "#e5ad96",
+            "#c1897b"
+        ]
     },
     {
         "id": "shibuya-crossing",
@@ -875,7 +1181,13 @@ window.PHOTOS = [
         "large": "images/gallery/shibuya-crossing-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#384896",
+            "#745e93",
+            "#e5a98e",
+            "#c18068"
+        ]
     },
     {
         "id": "tokyo-rain",
@@ -892,7 +1204,13 @@ window.PHOTOS = [
         "large": "images/gallery/tokyo-rain-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#5c6f6e",
+            "#84736d",
+            "#deaf7b",
+            "#b58b5d"
+        ]
     },
     {
         "id": "tokyo-road",
@@ -909,7 +1227,13 @@ window.PHOTOS = [
         "large": "images/gallery/tokyo-road-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#696a96",
+            "#917093",
+            "#e59e8d",
+            "#c15740"
+        ]
     },
     {
         "id": "first-day-with-bois",
@@ -926,7 +1250,13 @@ window.PHOTOS = [
         "large": "images/gallery/first-day-with-bois-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#394b96",
+            "#615393",
+            "#deada0",
+            "#c08b7e"
+        ]
     },
     {
         "id": "ivy",
@@ -943,7 +1273,13 @@ window.PHOTOS = [
         "large": "images/gallery/ivy-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#536f75",
+            "#787370",
+            "#cdaf7c",
+            "#a18b57"
+        ]
     },
     {
         "id": "garden",
@@ -960,7 +1296,13 @@ window.PHOTOS = [
         "large": "images/gallery/garden-1800.webp",
         "width": 880,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746d83",
+            "#97737e",
+            "#dfaf78",
+            "#c18867"
+        ]
     },
     {
         "id": "tower-lights",
@@ -978,7 +1320,13 @@ window.PHOTOS = [
         "large": "images/gallery/tower-lights-1800.webp",
         "width": 900,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746b68",
+            "#975b5d",
+            "#e5843e",
+            "#c17333"
+        ]
     },
     {
         "id": "amsterdam-nights",
@@ -995,7 +1343,13 @@ window.PHOTOS = [
         "large": "images/gallery/amsterdam-nights-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#455d96",
+            "#6b6593",
+            "#e59c72",
+            "#c16241"
+        ]
     },
     {
         "id": "morning-light",
@@ -1012,7 +1366,13 @@ window.PHOTOS = [
         "large": "images/gallery/morning-light-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#74677f",
+            "#976b78",
+            "#e59b6b",
+            "#c17754"
+        ]
     },
     {
         "id": "huddle",
@@ -1029,7 +1389,13 @@ window.PHOTOS = [
         "large": "images/gallery/huddle-1800.webp",
         "width": 800,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746a87",
+            "#97697c",
+            "#e59476",
+            "#c1694f"
+        ]
     },
     {
         "id": "late-dinner",
@@ -1045,7 +1411,13 @@ window.PHOTOS = [
         "src": "images/gallery/late-dinner-900.webp",
         "large": "images/gallery/late-dinner-1800.webp",
         "width": 900,
-        "height": 1200
+        "height": 1200,
+        "sky": [
+            "#746f96",
+            "#977393",
+            "#e5afa0",
+            "#c18b84"
+        ]
     },
     {
         "id": "amsterdam-dusk",
@@ -1060,7 +1432,13 @@ window.PHOTOS = [
         "large": "images/gallery/amsterdam-dusk-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#4f6f7e",
+            "#976e82",
+            "#e59d73",
+            "#c17958"
+        ]
     },
     {
         "id": "arc-de-triomphe",
@@ -1075,7 +1453,13 @@ window.PHOTOS = [
         "large": "images/gallery/arc-de-triomphe-1800.webp",
         "width": 796,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#336696",
+            "#976c70",
+            "#e59e5b",
+            "#c17845"
+        ]
     },
     {
         "id": "como-stairs",
@@ -1090,7 +1474,13 @@ window.PHOTOS = [
         "large": "images/gallery/como-stairs-1800.webp",
         "width": 796,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#74687f",
+            "#976572",
+            "#e59167",
+            "#c16e51"
+        ]
     },
     {
         "id": "cool-guy",
@@ -1105,7 +1495,13 @@ window.PHOTOS = [
         "large": "images/gallery/cool-guy-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#426f64",
+            "#697365",
+            "#bfaf5c",
+            "#c17359"
+        ]
     },
     {
         "id": "eiffel-at-dusk",
@@ -1120,7 +1516,13 @@ window.PHOTOS = [
         "large": "images/gallery/eiffel-at-dusk-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746784",
+            "#976376",
+            "#e57b5c",
+            "#c15846"
+        ]
     },
     {
         "id": "kyoto-from-above",
@@ -1135,7 +1537,13 @@ window.PHOTOS = [
         "large": "images/gallery/kyoto-from-above-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746685",
+            "#976f7e",
+            "#d6af62",
+            "#bd8b4b"
+        ]
     },
     {
         "id": "masked",
@@ -1150,7 +1558,13 @@ window.PHOTOS = [
         "large": "images/gallery/masked-1800.webp",
         "width": 1200,
         "height": 783,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#685d96",
+            "#906493",
+            "#e5ae96",
+            "#c17a7b"
+        ]
     },
     {
         "id": "mountain-stream",
@@ -1165,7 +1579,13 @@ window.PHOTOS = [
         "large": "images/gallery/mountain-stream-1800.webp",
         "width": 796,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746a85",
+            "#97707b",
+            "#e5a66c",
+            "#c18253"
+        ]
     },
     {
         "id": "night-terrace",
@@ -1180,7 +1600,13 @@ window.PHOTOS = [
         "large": "images/gallery/night-terrace-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#646f7d",
+            "#976d7e",
+            "#d7af6f",
+            "#c17f62"
+        ]
     },
     {
         "id": "parisian-street",
@@ -1195,7 +1621,13 @@ window.PHOTOS = [
         "large": "images/gallery/parisian-street-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#506396",
+            "#976b73",
+            "#e59e65",
+            "#c17848"
+        ]
     },
     {
         "id": "sagrada-familia",
@@ -1210,7 +1642,13 @@ window.PHOTOS = [
         "large": "images/gallery/sagrada-familia-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#745563",
+            "#97555a",
+            "#e5874a",
+            "#c1653c"
+        ]
     },
     {
         "id": "shinjuku-gyoen",
@@ -1225,7 +1663,13 @@ window.PHOTOS = [
         "large": "images/gallery/shinjuku-gyoen-1800.webp",
         "width": 796,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#596f67",
+            "#857367",
+            "#d6af5a",
+            "#bd8b49"
+        ]
     },
     {
         "id": "the-long-walk",
@@ -1240,7 +1684,13 @@ window.PHOTOS = [
         "large": "images/gallery/the-long-walk-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#3f6f61",
+            "#97606f",
+            "#e59469",
+            "#c17142"
+        ]
     },
     {
         "id": "tokyo-friends",
@@ -1255,7 +1705,13 @@ window.PHOTOS = [
         "large": "images/gallery/tokyo-friends-1800.webp",
         "width": 1200,
         "height": 796,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#746c8f",
+            "#976f89",
+            "#e5a287",
+            "#c17562"
+        ]
     },
     {
         "id": "tokyo-sleep",
@@ -1270,6 +1726,12 @@ window.PHOTOS = [
         "large": "images/gallery/tokyo-sleep-1800.webp",
         "width": 796,
         "height": 1200,
-        "colour": true
+        "colour": true,
+        "sky": [
+            "#74697a",
+            "#97646c",
+            "#e59566",
+            "#c1724e"
+        ]
     }
 ];

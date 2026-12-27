@@ -28,6 +28,21 @@
 
     const mod = (a, n) => ((a % n) + n) % n;
 
+    // The title's font has no accented letters: "café" is set as CAFE rather than
+    // with one letter from another font
+    const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    // Photo files are asked for once; the ones in "ready" can be shown at once
+    const asked = new Map(), ready = new Set();
+    function fetchPhoto(url) {
+        if (!asked.has(url)) {
+            const img = new Image();
+            img.src = url;
+            asked.set(url, img.decode().then(() => ready.add(url), () => asked.delete(url)));
+        }
+        return asked.get(url);
+    }
+
     // ---------------------------------------------------------------- places
 
     // A place for each country that has photos, with the most photographed first
@@ -57,6 +72,14 @@
 
     let list = randomOrder.slice(); // the photos (by index) in the current tab
     const isSet = () => group !== 'all';
+
+    // The sky takes the colours of the place, or of the photo that's open
+    function setSky(colours) {
+        if (window.mirage) window.mirage.paint(colours);
+        const bright = [1, 3, 5].map((at) => parseInt(colours[2].slice(at, at + 2), 16));
+        document.documentElement.style.setProperty('--glow', bright.join(', '));
+    }
+    const placeSky = (name) => window.SKIES[name] || window.SKIES.dusk;
 
     // ------------------------------------------------------------------ wall
 
@@ -130,14 +153,18 @@
         cellW = w < 600 || short ? 150 : Math.round(Math.min(280, Math.max(200, w * 0.16)));
         boxW = cellW * 0.7;
         boxH = cellW * 1.2 * 0.7;
-        // Rows sit far enough apart that, with the first row just below the places
-        // button, the row above stays hidden behind the header
-        const head = document.querySelector('.site-head').getBoundingClientRect().bottom;
-        const needed = belowPlaces() - head + 4;
-        cellH = Math.round(boxH + Math.max(cellW * 1.2 * 0.3, needed));
+        cellH = Math.round(boxH + cellW * 1.2 * 0.3);
         if (isSet()) {
-            // Just this place's photos, in as few rows as fit the screen
-            const fitCols = Math.max(1, Math.floor((w - 32) / cellW));
+            // Just this place's photos, under its name: bigger than on the wall (the
+            // fewer, the bigger), and two beside each other on a phone
+            const most = list.length <= 3 ? 380 : list.length <= 6 ? 320 : 272;
+            const across = w < 600 ? 2 : Math.max(2, Math.round((w - 48) / most));
+            cellW = Math.floor(Math.min(most, (w - (w < 600 ? 16 : 48)) / across));
+            const gap = w < 600 ? 12 : 28;
+            boxW = cellW - gap;
+            boxH = boxW * 4 / 3;
+            cellH = Math.round(boxH + gap);
+            const fitCols = Math.max(1, Math.floor((w - 16) / cellW));
             rows = Math.ceil(list.length / fitCols);
             cols = Math.ceil(list.length / rows); // balanced rows, e.g. 4 + 3 rather than 6 + 1
         } else {
@@ -160,7 +187,7 @@
         if (isSet()) {
             const top = setTop();
             plane.style.width = '100%';
-            plane.style.height = Math.max(window.innerHeight, top + rows * cellH + 80) + 'px';
+            plane.style.height = Math.max(window.innerHeight, top + rows * cellH + 110) + 'px';
         } else {
             plane.style.width = SPACE + 'px';
             plane.style.height = SPACE + 'px';
@@ -173,11 +200,26 @@
         wall.scrollTop = ORIGIN - offY;
     }
 
+    // On a phone the places at the bottom step aside while the wall is moved by
+    // hand, and come back when it stands still
+    let byHand = false, still = null;
+    ['touchmove', 'wheel'].forEach((type) => wall.addEventListener(type, () => (byHand = true), { passive: true }));
+    function roam() {
+        if (!byHand) return;
+        document.body.classList.add('is-roaming');
+        clearTimeout(still);
+        still = setTimeout(() => {
+            byHand = false;
+            document.body.classList.remove('is-roaming');
+        }, 260);
+    }
+
     wall.addEventListener('scroll', () => {
-        if (isSet()) return;
+        if (isSet()) return roam();
         offX = ORIGIN - wall.scrollLeft;
         offY = ORIGIN - wall.scrollTop;
         dirty = true;
+        roam();
         clearTimeout(resting);
         resting = setTimeout(recentre, 400);
     }, { passive: true });
@@ -226,6 +268,7 @@
     function buildTiles() {
         plane.textContent = '';
         tiles = [];
+        if (isSet()) plane.append(placeHead);
         sizePlane();
         const count = isSet() ? list.length : rows * cols;
         for (let i = 0; i < count; i++) {
@@ -289,11 +332,40 @@
         }
     }
 
-    // Where the first row of photos starts: just under the header (the places
-    // button sits inside it)
+    // Where the first row of photos starts: just under the header
     function belowPlaces() {
-        return document.querySelector('.site-head').getBoundingClientRect().bottom + 14;
+        return document.querySelector('.site-head').getBoundingClientRect().bottom + 6;
     }
+
+    // Above a place's photos: its name, as wide as fits, and what's there
+    const placeHead = document.createElement('div');
+    placeHead.className = 'place-head';
+    placeHead.innerHTML = '<h1 class="slits"></h1><p></p>';
+    const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+
+    function describePlace() {
+        const shown = list.map((i) => photos[i]);
+        const towns = [...new Set(shown.map((p) => (p.place || '').split(',')[0]).filter(Boolean))];
+        const when = shown.map((p) => (p.date || '').split(' ')).filter(([month]) => MONTHS.includes(month))
+            .map(([month, year]) => Number(year) * 12 + MONTHS.indexOf(month)).sort((a, b) => a - b);
+        const say = (n) => `${MONTHS[n % 12]} ${Math.floor(n / 12)}`;
+        const first = when[0], last = when[when.length - 1];
+        const time = !when.length ? '' : first === last ? say(first) : `${say(first)} to ${say(last)}`;
+        placeHead.querySelector('p').textContent = [towns.slice(0, 4).join(', ') + (towns.length > 4 ? ' and more' : ''), time].filter(Boolean).join(' · ');
+        const name = placeHead.querySelector('h1');
+        name.textContent = plain(group);
+        // The letters are measured once at 100 pixels, then set as big as fits
+        name.style.fontSize = '100px';
+        placeHead.style.width = 'max-content';
+        document.body.append(placeHead);
+        const wide = name.getBoundingClientRect().width;
+        placeHead.style.width = '';
+        const w = window.innerWidth;
+        name.style.fontSize = Math.floor(Math.min((w - 48) / wide * 100, w < 600 ? 84 : Math.min(180, window.innerHeight * 0.2))) + 'px';
+        headTall = placeHead.getBoundingClientRect().height;
+        placeHead.remove();
+    }
+    let headTall = 0;
 
     // Where the endless wall starts, so the first row's photos (centred in their
     // cells) begin just below the places button
@@ -303,8 +375,11 @@
     }
 
     function setTop() {
-        const below = belowPlaces();
-        return Math.max(below, (window.innerHeight - rows * cellH) / 2);
+        // The name and the photos together in the middle, or from the top if they're taller
+        const room = window.innerHeight - belowPlaces() - 40;
+        const above = Math.max(window.innerWidth < 600 ? 12 : 20, (room - headTall - rows * cellH) / 2);
+        placeHead.style.top = belowPlaces() + above + 'px';
+        return belowPlaces() + above + headTall;
     }
 
     // A place's photos, centred on the screen (the last row centred too). Taller
@@ -328,6 +403,7 @@
         tile.index = index;
         tile.img.src = photo.wall;
         tile.img.alt = '';
+        if (isSet() && !(navigator.connection && navigator.connection.saveData)) sharpen(tile, photo, index);
         // The colours are only ever seen by pointing at a photo
         tile.colour.hidden = !hovers || !photo.colour;
         if (tile.colour.hidden) tile.colour.removeAttribute('src');
@@ -337,6 +413,17 @@
         tile.label.textContent = photo.title;
         tile.el.setAttribute('aria-label', [photo.title, photo.place || photo.group].filter(Boolean).join(', '));
         tile.el.dataset.index = index;
+    }
+
+    // On a place's page photos are too big for the wall's tiny copies: those show
+    // at once, and the sharper ones take their place as they arrive
+    function sharpen(tile, photo, index) {
+        fetchPhoto(photo.src).then(() => {
+            if (tile.index !== index || !ready.has(photo.src)) return;
+            tile.img.classList.add('is-sharp');
+            tile.img.src = photo.src;
+            if (!tile.colour.hidden) tile.colour.src = photo.src;
+        });
     }
 
     function frame() {
@@ -429,17 +516,6 @@
     let zoomed = false;
     let closedByKeyboard = false;
 
-    // Photo files are asked for once; the ones in "ready" can be shown at once
-    const asked = new Map(), ready = new Set();
-    function fetchPhoto(url) {
-        if (!asked.has(url)) {
-            const img = new Image();
-            img.src = url;
-            asked.set(url, img.decode().then(() => ready.add(url), () => asked.delete(url)));
-        }
-        return asked.get(url);
-    }
-
     // The best copy of a photo that's here already: if nothing else, the small
     // one from the wall. So there's never an empty frame to look at.
     const copies = (photo) => [photo.wall, photo.small, photo.src, photo.large];
@@ -487,10 +563,6 @@
         strip.scrollLeft += event.deltaY;
     }, { passive: false });
 
-    // The title's font has no accented letters: "café" is set as CAFE rather than
-    // with one letter from another font
-    const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
     function describe(photo, box) {
         box.querySelector('.viewer-meta').textContent = photo.date || '';
         const title = box.querySelector('.viewer-title');
@@ -505,7 +577,7 @@
                 const dt = document.createElement('dt');
                 const dd = document.createElement('dd');
                 dt.textContent = label;
-                dd.textContent = value;
+                dd.textContent = value.replace('ISO ', 'ISO\u00a0'); // stays in one piece
                 row.append(dt, dd);
                 specs.append(row);
             });
@@ -547,13 +619,14 @@
         if (phone.matches) {
             // Sized so the whole photo and its title and details fit on one screen;
             // the reel waits just below
-            const pad = 20, above = 64, gap = 20;
-            const room = window.innerHeight - above - gap - detailsHeight(photo) - 28;
+            // (the details stand in a card, with 20 pixels around them)
+            const pad = 12, above = 68, gap = 12;
+            const room = window.innerHeight - above - gap - detailsHeight(photo) - 40;
             const size = fit(photo, window.innerWidth - pad * 2, Math.max(room, window.innerHeight * 0.35));
             return { left: (window.innerWidth - size.width) / 2, top: above, ...size, stage: above + size.height + gap };
         }
         const box = stage.getBoundingClientRect();
-        const pad = Math.max(32, box.width * 0.05);
+        const pad = Math.max(24, box.width * 0.04);
         // On short screens (a phone on its side) the photo uses the full height
         const padY = window.innerHeight < 560 ? 12 : pad;
         const size = fit(photo, box.width - pad * 2, box.height - padY * 2);
@@ -637,7 +710,7 @@
         const photo = photos[current];
         const from = tile.frame.getBoundingClientRect();
         const inColour = !tile.colour.hidden && tile.colour.complete && tile.colour.naturalWidth > 0;
-        if (inColour) ready.add(photo.small);
+        if (inColour && !isSet()) ready.add(photo.small);
 
         viewer.hidden = false;
         viewer.scrollTop = 0;
@@ -657,11 +730,8 @@
         move('is-flying', () => {
             viewImg.style.transform = 'none';
             viewImg.style.filter = 'none';
-        }, () => {
-            settle();
-            // The sky is completely covered now, so it can rest
-            if (window.mirage) window.mirage.rest(true);
-        });
+        }, settle);
+        setSky(photo.sky);
         // Keyboard users start at the close button; anyone else gets no ring around it
         (keyboard ? closeButton : viewer).focus({ preventScroll: true });
         // Visitor stats: which photos people open (nothing personal is recorded)
@@ -754,7 +824,7 @@
         endSlide();
         viewerOpen = false;
         closing = true;
-        if (window.mirage) window.mirage.rest(false);
+        setSky(placeSky(group));
         hold();
         const tile = returnTile();
         const finish = () => {
@@ -793,6 +863,7 @@
         endSlide();
         current = index;
         keepAddress();
+        setSky(photos[index].sky);
         fetchPhoto(photos[index].src);
         if (swapping) return;
         viewImg.classList.add('is-swapping');
@@ -941,6 +1012,7 @@
         if (onward) {
             current = beside(side);
             keepAddress();
+            setSky(photo.sky);
             fadeDetails(true);
             details = setTimeout(showDetails, 120);
         }
@@ -1008,8 +1080,10 @@
 
     window.addEventListener('resize', () => {
         landNow();
+        if (isSet()) describePlace();
         measure();
         buildTiles();
+        markPlace(true);
         if (isSet()) wall.scrollTo(0, 0);
         else applyScroll();
         render();
@@ -1024,113 +1098,107 @@
 
     // --------------------------------------------------------- places filter
 
-    const placesButton = document.querySelector('.places-button');
-    const placesLabel = placesButton.querySelector('.places-current');
-    const menu = document.querySelector('.places-menu');
-    const scrim = document.querySelector('.places-scrim');
+    const placesList = document.querySelector('.places-list');
+    const placesMark = placesList.querySelector('.places-mark');
 
-    // A row for each place
-    function menuRow(name, label, indexes) {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.setAttribute('role', 'menuitemradio');
-        row.dataset.group = name;
-        const title = document.createElement('span');
-        title.className = 'places-name';
-        title.textContent = label;
-        row.append(title);
-        row.addEventListener('click', () => {
-            closeMenu();
-            choose(name);
-        });
-        menu.append(row);
-    }
-
-    menuRow('all', 'Everywhere', photos.map((_, i) => i));
-    groupNames.forEach((name) => menuRow(name, name,
-        photos.map((_, i) => i).filter((i) => photos[i].group === name)));
-
-    function markPlace() {
-        placesLabel.textContent = chosen === 'all' ? 'Everywhere' : chosen;
-        menu.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.group === chosen)));
-        hint.textContent = chosen === 'all' ? 'drag to explore' : '';
-    }
-
-    function openMenu() {
-        menu.hidden = false;
-        scrim.hidden = false;
-        placesButton.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(() => document.body.classList.add('is-choosing'));
-        const now = menu.querySelector('[aria-checked="true"]');
-        if (now) now.focus({ preventScroll: true });
-    }
-
-    function closeMenu() {
-        if (menu.hidden) return;
-        document.body.classList.remove('is-choosing');
-        placesButton.setAttribute('aria-expanded', 'false');
-        setTimeout(() => {
-            if (!document.body.classList.contains('is-choosing')) {
-                menu.hidden = true;
-                scrim.hidden = true;
-            }
-        }, 200);
-    }
-
-    placesButton.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
-    scrim.addEventListener('click', closeMenu);
-    document.addEventListener('click', (event) => {
-        if (!menu.hidden && !event.target.closest('.places')) closeMenu();
+    ['all', ...groupNames].forEach((name) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.group = name;
+        const count = document.createElement('span');
+        count.textContent = name === 'all' ? photos.length : countOf(name);
+        button.append(name === 'all' ? 'Everywhere' : name, count);
+        button.addEventListener('click', () => choose(name));
+        placesList.append(button);
     });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !menu.hidden) {
-            closeMenu();
-            placesButton.focus();
+    const placeButtons = [...placesList.querySelectorAll('button')];
+
+    // One highlight, which slides to the place that's chosen
+    function markPlace(atOnce) {
+        placeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === chosen)));
+        const on = placeButtons.find((b) => b.dataset.group === chosen);
+        if (atOnce) placesMark.style.transition = 'none';
+        placesMark.style.width = on.offsetWidth + 'px';
+        placesMark.style.translate = on.offsetLeft + 'px 0';
+        if (atOnce) {
+            placesMark.getBoundingClientRect();
+            placesMark.style.transition = '';
         }
-        // Up and down go through the list
-        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-        if (step && !menu.hidden) {
-            event.preventDefault();
-            const rows = [...menu.children];
-            rows[mod(rows.indexOf(document.activeElement) + step, rows.length)].focus();
-        }
+        placesList.scrollTo({ left: on.offsetLeft - (placesList.clientWidth - on.offsetWidth) / 2, behavior: atOnce ? 'auto' : 'smooth' });
+        hint.textContent = chosen === 'all' ? 'Drag to explore' : '';
+    }
+
+    // Left and right go through the places; a mouse wheel turns the list
+    placesList.addEventListener('keydown', (event) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        placeButtons[mod(placeButtons.indexOf(document.activeElement) + step, placeButtons.length)].focus();
+    });
+    placesList.addEventListener('wheel', (event) => {
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        event.preventDefault();
+        placesList.scrollLeft += event.deltaY;
+    }, { passive: false });
+
+    // Deals the photos again
+    document.querySelector('.shuffle').addEventListener('click', () => {
+        if (viewerOpen) return;
+        change(() => {
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+            if (!isSet()) list = randomOrder = spreadOut(list);
+            else list = list.slice();
+            layOut();
+        });
     });
 
     // Set the place without animating (on load), or with the fade (on choosing)
     function applyGroup(name) {
         group = chosen = groupNames.includes(name) ? name : 'all';
         list = photosFor(group);
+        layOut();
+    }
+
+    function layOut() {
         velX = velY = 0;
+        if (isSet()) describePlace();
+        measure();
         offX = isSet() ? 0 : (window.innerWidth % cellW) / 2;
         offY = isSet() ? 0 : startY();
-        measure();
         buildTiles();
         if (isSet()) wall.scrollTo(0, 0);
         else applyScroll();
         render();
-        markPlace();
     }
 
-    // Picking another place while the wall is still fading counts too: what
-    // appears is the place that was picked last
-    let switching = false;
-    function choose(name) {
-        if (name === chosen || viewerOpen) return;
-        chosen = name; // so the label and link update straight away
-        markPlace();
-        setHash();
-        velX = velY = 0;
-        if (switching) return;
-        switching = true;
+    // Changes what's on the wall while it's faded out. Asked for something else
+    // while it's still fading? Then that is what appears.
+    let changing = null;
+    function change(what) {
+        const waiting = !!changing;
+        changing = what;
+        if (waiting) return;
         landNow();
+        byHand = false;
         wall.classList.add('is-switching');
         setTimeout(() => {
-            applyGroup(chosen);
-            requestAnimationFrame(() => {
-                wall.classList.remove('is-switching');
-                switching = false;
-            });
+            changing();
+            changing = null;
+            requestAnimationFrame(() => wall.classList.remove('is-switching'));
         }, 200);
+    }
+
+    function choose(name) {
+        if (name === chosen || viewerOpen) return;
+        chosen = name; // so the highlight, the link and the sky change straight away
+        markPlace();
+        setHash();
+        setSky(placeSky(name));
+        velX = velY = 0;
+        change(() => applyGroup(chosen));
     }
 
     // Links: gallery#japan, or plain gallery for everything
@@ -1151,19 +1219,14 @@
         choose(target.group);
     });
 
-    // Keep the places button and a place's photos clear of the header, whose
-    // height differs between phones and computers
-    function measureHeader() {
-        const head = document.querySelector('.site-head').getBoundingClientRect();
-        const top = parseFloat(getComputedStyle(document.querySelector('.site-head')).paddingTop) || 0;
-        document.documentElement.style.setProperty('--head-bottom', head.bottom + 'px');
-        document.documentElement.style.setProperty('--head-centre', (head.top + top + (head.bottom - head.top - top) / 2) + 'px');
-        const name = document.querySelector('.site-mark').getBoundingClientRect();
-        document.documentElement.style.setProperty('--places-left', (name.right + (window.innerWidth < 600 ? 14 : 22)) + 'px');
+    // The letters of the names are measured again once the fonts are there
+    if (document.fonts) {
+        document.fonts.ready.then(() => {
+            markPlace(true);
+            if (!isSet()) return;
+            layOut();
+        });
     }
-    measureHeader();
-    window.addEventListener('resize', measureHeader);
-    if (document.fonts) document.fonts.ready.then(measureHeader);
 
     // ------------------------------------------------- first visit on a phone
 
@@ -1191,6 +1254,8 @@
     const initial = fromHash();
     group = chosen = initial.group;
     list = photosFor(group);
+    setSky(placeSky(group));
+    if (isSet()) describePlace();
     measure();
     if (!isSet()) list = randomOrder = spreadOut(randomOrder);
     // Start with a photo-filled view centred on the screen
@@ -1200,7 +1265,7 @@
     if (isSet()) wall.scrollTo(0, 0);
     else applyScroll();
     render();
-    markPlace();
+    markPlace(true);
 
     // A shared photo link (gallery#photo-family-mart): the wall arrives with that
     // photo in the middle, and then it opens

@@ -1,40 +1,12 @@
 /* ---------- gallery page ---------- */
 
-:root {
-    --panel: #fbfaf8;
-    --panel-line: rgba(17, 17, 17, 0.08);
-    --muted: rgba(17, 17, 17, 0.62);
-    --tile-shadow: 0 1px 3px rgba(20, 15, 30, 0.18);
-    --head: rgba(248, 246, 243, 0.55);
-    --head-line: rgba(17, 17, 17, 0.07);
-    --tab-text: rgba(17, 17, 17, 0.62);
-    --tab-on: rgba(255, 255, 255, 0.9);
-    --tab-track: rgba(17, 17, 17, 0.05);
-    --head-height: 68px;
-    --swap: var(--fade); /* header ↔ close button cross-fade */
-    --edge: 36px; /* how far everything in the details panel stands from its sides */
-}
-
-:root[data-theme="dark"] {
-    --panel: #0c0b10;
-    --panel-line: rgba(241, 239, 236, 0.1);
-    --muted: rgba(241, 239, 236, 0.62);
-    --tile-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-    --head: rgba(12, 10, 18, 0.45);
-    --head-line: rgba(241, 239, 236, 0.08);
-    --tab-text: rgba(241, 239, 236, 0.66);
-    --tab-on: rgba(241, 239, 236, 0.16);
-    --tab-track: rgba(241, 239, 236, 0.06);
-}
-
-/* Arriving from the splash page: the sky carries straight on, and once every
-   photo is loaded the wall, the name and the toggle all fade in together */
+/* Arriving from the splash page: the sky carries straight on, and once the photos
+   on the screen are there, the wall and everything around it fade in together */
 .gallery-page .wall-plane,
 .gallery-page .site-head,
 .gallery-page .places,
 .gallery-page .credit,
-.gallery-page .wall-hint,
-.gallery-page .theme-toggle {
+.gallery-page .wall-hint {
     /* Not quite 0, so the browser draws everything before the fade begins */
     opacity: 0.001;
     transition: opacity 0.8s cubic-bezier(0.45, 0, 0.25, 1);
@@ -44,26 +16,41 @@
     will-change: opacity;
 }
 
-.gallery-page .theme-toggle {
-    animation: none;
-}
-
 .gallery-page.is-arrived .wall-plane,
-.gallery-page.is-arrived:not(.is-viewing) .site-head,
-.gallery-page.is-arrived:not(.is-viewing) .credit,
-.gallery-page.is-arrived:not(.is-viewing) .places,
-.gallery-page.is-arrived:not(.is-viewing) .wall-hint:not(.is-gone),
-.gallery-page.is-arrived:not(.is-viewing) .theme-toggle {
+.gallery-page.is-arrived .site-head,
+.gallery-page.is-arrived .credit,
+.gallery-page.is-arrived .places,
+.gallery-page.is-arrived .wall-hint:not(.is-gone) {
     opacity: 1;
 }
 
-/* Once the gallery has arrived, the header, places and toggle step aside and
-   come back on the same quick timing as the close button, so they cross-fade */
+/* After that they come and go quickly */
+.gallery-page.is-settled .wall-plane,
 .gallery-page.is-settled .site-head,
 .gallery-page.is-settled .credit,
 .gallery-page.is-settled .places,
-.gallery-page.is-settled .theme-toggle {
-    transition: opacity var(--swap) ease-in-out;
+.gallery-page.is-settled .wall-hint {
+    transition-duration: var(--fade);
+}
+
+/* While a photo is open there's only the photo and its sky */
+.gallery-page.is-viewing .wall-plane,
+.gallery-page.is-viewing .site-head,
+.gallery-page.is-viewing .places,
+.gallery-page.is-viewing .credit,
+.gallery-page.is-viewing .wall-hint:not(.is-gone) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.gallery-page.is-viewing .wall-plane {
+    transition-duration: var(--fold-time);
+}
+
+/* Another place, or the photos dealt again: the wall fades out, changes, and
+   fades back in */
+.gallery-page.is-arrived .is-switching .wall-plane {
+    opacity: 0;
 }
 
 /* Closing instantly (going back on a phone): nothing animates for a moment */
@@ -73,135 +60,184 @@
     transition: none !important;
 }
 
-/* The theme toggle sits above the wall so it can be clicked */
-.gallery-page .theme-toggle {
-    z-index: 3;
-}
-
-/* Switching tabs: the wall fades out, rearranges, and fades back in */
-.gallery-page.is-arrived .wall.is-switching .wall-plane {
-    opacity: 0;
-    transition-duration: var(--fade);
-}
-
-.gallery-page.is-settled .wall-plane {
-    transition-duration: var(--fade);
-}
-
-/* The photos sink into the dark at the bottom of the screen, so the two small
-   labels there can always be read */
+/* The photos sink into the dark at the top and bottom of the screen, so what
+   floats there can always be read */
+.gallery-page::before,
 .gallery-page::after {
     content: "";
     position: fixed;
-    z-index: 1;
-    inset: auto 0 0;
-    height: calc(env(safe-area-inset-bottom, 0px) + 96px);
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 20%, rgba(0, 0, 0, 0.5) 55%, transparent);
+    z-index: 2;
+    left: 0;
+    right: 0;
     pointer-events: none;
 }
 
-/* What you press gives way a little. Small buttons can be pressed a bit beside
-   them too: on a phone at least 44 pixels, the size of a fingertip. */
-.places-button,
-.viewer-close,
-.viewer-share,
-.viewer-step,
-.viewer-strip button {
-    scale: 1;
-    transition: scale var(--touch-time) var(--touch), opacity var(--fade), background-color var(--fade), color var(--fade);
+.gallery-page::before {
+    top: 0;
+    height: calc(env(safe-area-inset-top, 0px) + 120px);
+    background: linear-gradient(rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.62) 50%, transparent);
 }
 
-.places-button:active,
-.viewer-close:active,
-.viewer-share:active,
-.viewer-step:active,
-.viewer-strip button:active {
-    scale: 0.94;
+.gallery-page::after {
+    bottom: 0;
+    height: calc(env(safe-area-inset-bottom, 0px) + 100px);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 20%, rgba(0, 0, 0, 0.5) 55%, transparent);
 }
 
-.places-button,
-.viewer-share,
-.viewer-step,
-.site-mark {
-    position: relative;
-}
-
-.places-button::after,
-.viewer-close::after,
-.viewer-share::after,
-.site-mark::after {
-    content: "";
-    position: absolute;
-    inset: -10px -4px;
-}
-
-/* Small fixed labels around the wall */
-.site-head,
-.wall-hint {
-    position: fixed;
-    z-index: 2;
-    margin: 0;
-    transition: opacity 0.6s var(--ease);
-}
+/* ---------- what floats at the top ---------- */
 
 .site-head {
-    /* A frosted bar across the top: name on the left, places in the middle,
-       the theme toggle on the right (it sits over the bar's right end) */
+    position: fixed;
+    z-index: 3;
     top: 0;
     left: 0;
     right: 0;
-    min-height: var(--head-height);
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    height: calc(env(safe-area-inset-top, 0px) + 76px);
+    display: flex;
     align-items: center;
-    gap: 16px;
-    padding: env(safe-area-inset-top, 0px) max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px));
-    background: var(--head);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
-    backdrop-filter: blur(22px) saturate(140%);
-    border-bottom: 1px solid var(--head-line);
-}
-
-/* The toggle lines up inside the bar */
-.gallery-page .theme-toggle {
-    top: calc(env(safe-area-inset-top, 0px) + (var(--head-height) - 40px) / 2);
-    right: max(20px, env(safe-area-inset-right, 0px));
-}
-
-.site-mark {
-    flex: none;
-    /* Only the letters are clickable, not the rest of the header's column */
-    justify-self: start;
-    line-height: 1;
-    color: var(--red);
-    font-family: 'Vogue', Didot, 'Bodoni 72', serif;
-    font-size: 18px;
-    letter-spacing: 0.04em;
-    text-decoration: none;
-}
-
-.wall-hint {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-    color: var(--muted);
-    font: 12px/1.6 var(--sans);
-    letter-spacing: 0.04em;
+    justify-content: space-between;
+    padding: env(safe-area-inset-top, 0px) max(var(--side), env(safe-area-inset-right, 0px)) 0 max(var(--side), env(safe-area-inset-left, 0px));
     pointer-events: none;
 }
 
+.site-head > * {
+    pointer-events: auto;
+}
+
+.site-mark {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--red);
+    font: 19px/1 var(--display);
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* The capitals sit high in their line: this puts them level with the circle */
+.site-mark span {
+    translate: 0 0.085em;
+}
+
+.site-mark svg {
+    width: 20px;
+    height: 20px;
+}
+
+.site-mark::after {
+    content: "";
+    position: absolute;
+    inset: -14px -8px;
+}
+
+.site-mark:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 8px;
+    border-radius: 4px;
+}
+
+/* The places: one bar of glass with one highlight that slides to the chosen one */
+.places {
+    position: fixed;
+    z-index: 4;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    left: 50%;
+    translate: -50% 0;
+    max-width: calc(100vw - 460px);
+    border-radius: 999px;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge);
+}
+
+.places-list {
+    position: relative;
+    display: flex;
+    height: var(--button);
+    margin: 0 4px;
+    padding: 4px 0;
+    border-radius: 999px;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.places-list::-webkit-scrollbar {
+    display: none;
+}
+
+.places-mark {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    border-radius: 999px; /* its corner follows the bar's: 4 pixels inside it */
+    background: var(--lit);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: translate var(--fold-time) var(--fold), width var(--fold-time) var(--fold);
+}
+
+.places-list button {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font: 500 14px/1 var(--sans);
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    transition: color var(--fade);
+}
+
+.places-list button span {
+    color: rgba(244, 240, 234, 0.5);
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.places-list button[aria-pressed="true"] {
+    color: var(--ink);
+}
+
+.places-list button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+}
+
+@media (hover: hover) {
+    .places-list button:hover {
+        color: var(--ink);
+    }
+}
+
+/* ---------- small print ---------- */
+
 .wall-hint {
-    left: max(24px, env(safe-area-inset-left));
+    position: fixed;
+    z-index: 3;
+    left: max(var(--side), env(safe-area-inset-left));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+    margin: 0;
+    color: var(--muted);
+    font: 13px/1.5 var(--sans);
+    pointer-events: none;
 }
-
-.wall-hint.is-gone {
-    opacity: 0;
-}
-
-/* ---------- credit, loading, first-visit hint ---------- */
 
 .gallery-page .credit {
-    right: max(24px, env(safe-area-inset-right, 0px));
-    transform: none;
-    animation: none;
+    z-index: 3;
+}
+
+.gallery-page .wall-hint.is-gone {
+    opacity: 0;
 }
 
 /* Loading: a hazy line of slits that shimmer, shown only if the photos take a
@@ -257,25 +293,24 @@
     transition: opacity 0.4s var(--ease), visibility 0s 0.4s;
 }
 
-/* First visit on a phone: a frosted note at the bottom, shown once */
+/* First visit on a phone: a note above the places, shown once */
 .touch-hint {
     position: fixed;
     z-index: 3;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
     margin: 0;
-    padding: 12px 18px;
-    border: 1px solid var(--head-line);
+    padding: 13px 18px;
     border-radius: 999px;
-    background: var(--head);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
-    backdrop-filter: blur(22px) saturate(140%);
-    color: var(--ink);
-    font: 14px/1 var(--sans);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge);
+    font: 500 14px/1 var(--sans);
     white-space: nowrap;
     opacity: 0;
-    transform: translate(-50%, 10px);
-    transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+    transform: translate(-50%, 8px);
+    transition: opacity var(--fade), transform var(--touch-time) var(--touch);
     pointer-events: none;
 }
 
@@ -287,133 +322,6 @@
     opacity: 1;
     transform: translate(-50%, 0);
 }
-
-/* ---------- places filter ---------- */
-
-.places {
-    /* Sits in the header right after the name, centred on the header's height
-       (gallery.js measures where the name ends) */
-    position: fixed;
-    z-index: 3;
-    top: var(--head-centre, 34px);
-    left: var(--places-left, 180px);
-    /* Centred on the title's capital letters (which sit high in their line),
-       not on its line box, so the two read as level */
-    transform: translateY(calc(-50% - 2px));
-}
-
-.places-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 14px 9px 16px;
-    border: 1px solid var(--head-line);
-    border-radius: 999px;
-    background: var(--head);
-    -webkit-backdrop-filter: blur(22px) saturate(140%);
-    backdrop-filter: blur(22px) saturate(140%);
-    color: var(--ink);
-    font: 500 13px/1 var(--sans);
-    letter-spacing: 0.01em;
-    cursor: pointer;
-}
-
-.places-button svg {
-    width: 12px;
-    height: 12px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 0.6;
-    transition: transform var(--touch-time) var(--touch);
-}
-
-.places-button[aria-expanded="true"] svg {
-    transform: rotate(180deg);
-}
-
-.places-button:focus-visible,
-.places-menu button:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-}
-
-/* The menu: a frosted panel under the button (a sheet from the bottom on phones) */
-.places-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    min-width: 180px;
-    /* Never taller than the screen; scrolls if there are ever many places */
-    max-height: calc(100svh - var(--head-bottom, 68px) - 16px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 6px;
-    border: 1px solid var(--head-line);
-    border-radius: 18px;
-    /* More solid than the header, so photos behind never compete with the names */
-    background: rgba(16, 14, 22, 0.86);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
-    backdrop-filter: blur(28px) saturate(150%);
-    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.45);
-    opacity: 0;
-    transform: scale(0.92);
-    transform-origin: 40px top; /* it grows out of its button */
-    transition: opacity var(--fade), transform var(--touch-time) var(--touch);
-}
-
-.places-menu[hidden] {
-    display: none;
-}
-
-.is-choosing .places-menu {
-    opacity: 1;
-    transform: none;
-}
-
-.places-menu button {
-    display: grid;
-    grid-template-columns: 1fr;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 11px 12px;
-    border: 0;
-    border-radius: 11px; /* the menu's corner (18), minus its edge and the gap */
-    background: none;
-    color: var(--ink);
-    font: 14px/1 var(--sans);
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.2s var(--ease);
-}
-
-.places-menu button[aria-checked="true"] {
-    background: var(--tab-on);
-}
-
-@media (hover: hover) {
-    .places-menu button:hover {
-        background: var(--tab-track);
-    }
-
-    .places-menu button[aria-checked="true"]:hover {
-        background: var(--tab-on);
-    }
-}
-
-.places-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-}
-
-.places-scrim[hidden] {
-    display: none;
-}
-
 
 /* ---------- the wall ---------- */
 
@@ -443,6 +351,32 @@
     position: relative;
 }
 
+/* A place opens with its name, as big as fits, and scrolls along with its photos */
+.place-head {
+    position: absolute;
+    left: 0;
+    right: 0;
+    padding-bottom: clamp(20px, 3svh, 36px);
+    text-align: center;
+}
+
+.place-head h1 {
+    margin: 0;
+    margin-bottom: -0.11em; /* the space under the letters, in the font itself */
+    font: normal 100px/0.9 var(--display);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.place-head p {
+    margin: 4px 0 0;
+    padding: 0 var(--side);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: balance;
+}
+
 /* Only the photo itself responds to the mouse, not the empty space around it */
 .tile {
     pointer-events: none;
@@ -466,7 +400,9 @@
 .tile-photo {
     position: relative;
     display: block;
-    box-shadow: var(--tile-shadow);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
     transition: transform var(--touch-time) var(--touch);
     pointer-events: auto;
 }
@@ -476,6 +412,12 @@
     width: 100%;
     height: 100%;
     -webkit-user-drag: none;
+}
+
+/* On a place's own page photos are bigger, so there the sharper copy takes over:
+   that one is in colour, and only shown in black and white */
+.tile-photo .is-sharp {
+    filter: grayscale(1);
 }
 
 /* Photos that are only black and white have no colour version to show */
@@ -493,15 +435,15 @@
 /* Hovering a photo: it lifts slightly and its name appears underneath */
 .tile-label {
     position: absolute;
+    z-index: 1;
     left: 50%;
-    bottom: 4px;
+    bottom: 8px;
     transform: translate(-50%, 4px);
-    padding: 3px 9px;
+    padding: 5px 11px;
     border-radius: 999px;
-    background: var(--panel);
-    color: var(--ink);
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    background: #f6f0e8;
+    color: #17111a;
+    font: 500 12px/1.3 var(--sans);
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -544,9 +486,12 @@
 /* ---------- the viewer ---------- */
 
 .viewer {
+    --panel-width: clamp(320px, 28vw, 424px); /* the card and the 12 pixels around it */
+    --edge: 28px; /* how far everything in the card stands from its sides */
     position: fixed;
     inset: 0;
     z-index: 10;
+    touch-action: manipulation;
 }
 
 .viewer[hidden] {
@@ -563,22 +508,13 @@
     outline: none;
 }
 
-.viewer-stage {
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: var(--panel-width);
-    background: transparent;
-}
-
-/* The dark backdrop covers the whole screen, including the strip the details
-   panel slides across. Only the backdrop fades; the photo stays solid in flight. */
+/* The open photo's own sky shines behind it, dimmed so the photo stays the
+   brightest thing on the screen */
 .viewer::before {
     content: "";
-    position: absolute;
+    position: fixed;
     inset: 0;
-    background: var(--bg);
+    background: rgba(3, 2, 6, 0.36);
     opacity: 0;
     transition: opacity var(--fold-time) var(--ease);
     pointer-events: none;
@@ -586,6 +522,14 @@
 
 .viewer.is-open::before {
     opacity: 1;
+}
+
+.viewer-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: var(--panel-width);
 }
 
 .viewer.is-zoomed-in .viewer-stage {
@@ -596,6 +540,7 @@
     position: absolute;
     display: block;
     max-width: none;
+    border-radius: 12px;
     transform-origin: 0 0;
     cursor: zoom-in;
     -webkit-user-drag: none;
@@ -645,33 +590,27 @@
     transition: transform var(--fold-time) var(--fold);
 }
 
-.viewer {
-    --panel-width: clamp(300px, 28vw, 420px);
-    touch-action: manipulation;
-}
-
+/* The details, on a card of glass */
 .viewer-panel {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: var(--panel-width);
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: calc(var(--panel-width) - 12px);
     display: flex;
     flex-direction: column;
     gap: 24px;
-    padding: 40px var(--edge) 28px;
-    background: var(--panel);
-    border-left: 1px solid var(--panel-line);
-    color: var(--ink);
-    transform: translateX(100%);
+    padding: 40px var(--edge) var(--edge);
+    border-radius: 32px;
+    overflow: hidden;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge);
+    transform: translateX(calc(100% + 12px));
     opacity: 0;
     /* Leaving: slides and fades at once, finishing before the photo lands */
     transition: transform var(--fold-time) var(--fold), opacity var(--fade);
-}
-
-/* The wall stays visible around the flying photo, so it can land in place */
-.viewer:not(.is-open) .viewer-panel {
-    pointer-events: none;
 }
 
 .viewer.is-open .viewer-panel {
@@ -680,50 +619,39 @@
     transition: transform var(--big-time) var(--big), opacity var(--fade);
 }
 
+/* In the card's corner: its round edge follows the card's, 10 pixels inside it */
 .viewer-close {
-    /* As far from the top as from the side */
     position: absolute;
     z-index: 2;
-    top: calc(env(safe-area-inset-top, 0px) + var(--edge));
-    right: max(var(--edge), env(safe-area-inset-right, 0px));
-    width: 40px;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1.25px solid var(--toggle-line);
-    border-radius: 50%;
-    background: var(--toggle-track);
-    color: var(--ink);
-    cursor: pointer;
+    top: 22px;
+    right: 22px;
+    background: var(--lit);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     opacity: 0;
-}
-
-.viewer-close svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.4;
-    stroke-linecap: round;
 }
 
 .viewer.is-open .viewer-close {
     opacity: 1;
 }
 
-@media (hover: hover) {
-    .viewer-close:hover,
-    .viewer-step:hover {
-        background: var(--panel-line);
-    }
+.viewer-share,
+.viewer-step {
+    background: var(--lit);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
-.viewer-close:focus-visible,
-.viewer-step:focus-visible,
-.viewer-strip button:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
+.viewer-share {
+    margin-top: 24px;
+}
+
+@media (hover: hover) {
+    .viewer-close:hover,
+    .viewer-share:hover,
+    .viewer-step:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
 }
 
 /* Thumbnails of every photo, for jumping between them */
@@ -731,10 +659,10 @@
     display: flex;
     gap: 8px;
     margin: 0 calc(-1 * var(--edge));
-    padding: 0 var(--edge) 4px;
-    touch-action: manipulation;
+    padding: 0 var(--edge);
     overflow-x: auto;
     scrollbar-width: none;
+    touch-action: manipulation;
 }
 
 .viewer-strip::-webkit-scrollbar {
@@ -747,13 +675,26 @@
     height: 72px;
     padding: 0;
     border: 0;
+    border-radius: 8px;
+    overflow: hidden;
     background: none;
     cursor: pointer;
-    opacity: 0.45;
+    opacity: 0.5;
+    scale: 1;
+    transition: scale var(--touch-time) var(--touch), opacity var(--fade);
+}
+
+.viewer-strip button:active {
+    scale: 0.94;
 }
 
 .viewer-strip button[aria-current="true"] {
     opacity: 1;
+}
+
+.viewer-strip button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
 }
 
 @media (hover: hover) {
@@ -772,41 +713,37 @@
 .viewer-heading {
     /* A little above the middle, always at the same height, so the title stands
        still from photo to photo; the reel is pinned to the bottom */
-    margin: clamp(20px, 100svh - 620px, 30svh - 40px) 0 auto;
+    margin: clamp(20px, 100svh - 640px, 28svh - 40px) 0 auto;
 }
 
 .viewer-meta {
-    margin: 0 0 14px;
+    margin: 0 0 12px;
     color: var(--muted);
-    font-size: 14px;
-    letter-spacing: 0.02em;
+    font-size: 15px;
+    line-height: 1.4;
 }
 
 .viewer-title {
     margin: 0;
-    font-family: 'Vogue', Didot, 'Bodoni 72', serif;
-    font-size: clamp(30px, 2.8vw, 44px);
+    font-family: var(--display);
+    font-size: clamp(34px, 3vw, 52px);
     font-weight: normal;
-    line-height: 1.05;
+    line-height: 1;
     letter-spacing: 0.01em;
     text-wrap: balance;
-}
-
-.viewer-foot {
-    display: grid;
-    gap: 18px;
 }
 
 .viewer-specs {
     display: grid;
     gap: 8px;
-    margin: 14px 0 0; /* the same gap as between the date and the title */
-    font-size: 14px;
+    margin: 16px 0 0;
+    font-size: 15px;
+    line-height: 1.4;
 }
 
 .viewer-specs div {
     display: grid;
-    grid-template-columns: 84px 1fr;
+    grid-template-columns: 92px 1fr;
     gap: 12px;
 }
 
@@ -819,41 +756,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-.viewer-share {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 22px;
-    height: 36px;
-    padding: 0 15px;
-    border: 1px solid var(--panel-line);
-    border-radius: 999px;
-    background: none;
-    color: var(--ink);
-    font: 500 14px/1 var(--sans);
-    cursor: pointer;
-}
-
-.viewer-share svg,
-.viewer-step svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.viewer-share:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
-}
-
-@media (hover: hover) {
-    .viewer-share:hover {
-        background: var(--panel-line);
-    }
+.viewer-foot {
+    display: grid;
+    gap: 16px;
 }
 
 /* The count, with the arrows to the next and previous photo at the other end */
@@ -863,18 +768,11 @@
     gap: 8px;
 }
 
-.viewer-step {
-    flex: none;
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--panel-line);
-    border-radius: 50%;
-    background: none;
-    color: var(--ink);
-    cursor: pointer;
+.viewer-count {
+    margin: 0 auto 0 0;
+    color: var(--muted);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
 }
 
 @media (hover: none) {
@@ -883,48 +781,88 @@
     }
 }
 
-.viewer-count {
-    margin: 0 auto 0 0;
-    color: var(--muted);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-}
-
 /* Text changes when moving to another photo */
-.viewer-panel .is-fading {
-    opacity: 0;
-    transition: opacity 0.12s;
-}
-
 .viewer-heading,
 .viewer-count {
     transition: opacity var(--fade);
 }
 
-/* While a photo is open, the labels around the wall step back */
-.is-viewing .site-head,
-.is-viewing .places,
-.is-viewing .credit,
-.is-viewing .wall-hint,
-.is-viewing .theme-toggle {
+.viewer-panel .is-fading {
     opacity: 0;
-    pointer-events: none;
+    transition: opacity 0.12s;
 }
 
-/* ---------- phones: photo on top, scroll down for the details ---------- */
+/* ---------- screens too narrow for everything in one row ---------- */
 
-/* Phones and upright tablets: the open photo sits on top, details scroll below
-   (gallery.js uses the same test, see "stacked") */
-@media (orientation: portrait) and (max-width: 1100px) {
-    .viewer {
-        --panel-width: 0px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+@media (max-width: 1439px) {
+    /* The list of places fades out at its end: there's more that way */
+    .places-list {
+        margin-right: 0;
+        padding-right: 28px;
+        -webkit-mask-image: linear-gradient(to left, transparent, #000 40px);
+        mask-image: linear-gradient(to left, transparent, #000 40px);
+    }
+}
+
+@media (max-width: 1180px) {
+    .shuffle {
+        width: var(--button);
+        padding: 0;
     }
 
-    /* The backdrop stays put while the photo and details scroll */
-    .viewer::before {
-        position: fixed;
+    .shuffle span {
+        display: none;
+    }
+
+    .places {
+        max-width: calc(100vw - 420px);
+    }
+
+    .viewer-specs {
+        font-size: 14px;
+    }
+
+    .viewer-specs div {
+        grid-template-columns: 82px 1fr;
+        gap: 8px;
+    }
+}
+
+/* ---------- phones and upright tablets ---------- */
+
+@media (orientation: portrait) and (max-width: 1100px) {
+    /* The places at the bottom, under your thumb. They step aside while the wall
+       is moving. */
+    .places {
+        top: auto;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+        max-width: calc(100vw - 24px);
+        transition-property: opacity, translate;
+    }
+
+    .places-list {
+        height: 52px;
+    }
+
+
+    .gallery-page.is-roaming .places {
+        opacity: 0;
+        translate: -50% 8px;
+        pointer-events: none;
+    }
+
+    .gallery-page .credit,
+    .gallery-page .wall-hint {
+        display: none;
+    }
+
+    /* The open photo sits on top, its card below; scroll for the reel
+       (gallery.js uses the same test, see "phone") */
+    .viewer {
+        --edge: 20px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
     }
 
     .viewer-stage {
@@ -932,101 +870,85 @@
         right: auto;
         width: 100%;
         height: var(--stage-height, 80svh);
-        background: none;
+        overflow: clip visible; /* the photo coming from the side doesn't widen the page */
     }
 
     .viewer-img {
         cursor: default;
     }
 
-    .viewer-stage {
-        overflow: clip visible; /* the photo coming from the side doesn't widen the page */
-    }
-
     .viewer-panel {
         position: relative;
+        top: auto;
+        right: auto;
+        bottom: auto;
         width: auto;
-        min-height: 60svh;
-        display: flex;
-        flex-direction: column;
-        gap: 28px;
-        padding: 8px max(20px, env(safe-area-inset-left)) max(40px, env(safe-area-inset-bottom));
-        border-left: 0;
-        background: var(--bg);
+        margin: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
+        padding: 20px var(--edge);
+        border-radius: 28px;
         transform: translateY(24px);
-        opacity: 0;
-        transition: transform var(--fold-time) var(--fold), opacity var(--fade);
-    }
-
-    .viewer.is-open .viewer-panel {
-        opacity: 1;
-        transition: transform var(--big-time) var(--big), opacity var(--fade);
     }
 
     .viewer-heading {
         margin: 0;
     }
 
-    .viewer-strip {
-        margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
-        padding: 0 max(20px, env(safe-area-inset-left)) 6px;
-    }
-
     .viewer-close {
         position: fixed;
         top: calc(env(safe-area-inset-top, 0px) + 12px);
-        right: max(20px, env(safe-area-inset-right, 0px)); /* in line with the photo */
-        z-index: 1;
-        border-width: 1px;
-    }
-
-    .viewer.is-open .viewer-close {
-        opacity: 1;
+        right: max(12px, env(safe-area-inset-right, 0px)); /* in line with the photo */
     }
 }
 
-/* Short screens, like a phone on its side: a slimmer header, and a narrower
-   details panel that fits the screen without scrolling */
-@media (max-height: 560px) and (orientation: landscape) {
+@media (max-width: 600px) {
     :root {
-        --head-height: 52px;
+        --side: 16px;
     }
 
-    .site-mark {
-        font-size: 16px;
+    .site-head {
+        height: calc(env(safe-area-inset-top, 0px) + 68px);
+    }
+}
+
+/* ---------- a phone on its side, and other low windows ---------- */
+
+@media (max-height: 560px) and (orientation: landscape) {
+    .site-head {
+        height: 60px;
     }
 
-
-
-    .places-button {
-        padding: 7px 12px 7px 14px;
-    }
-
-    .places-menu button {
-        padding: 8px 12px;
-        font-size: 14px;
+    .places {
+        top: 8px;
     }
 
     .viewer {
-        --panel-width: clamp(250px, 32vw, 320px);
-        --edge: 22px;
+        --panel-width: clamp(270px, 34vw, 340px);
+        --edge: 20px;
     }
 
     .viewer-panel {
         gap: 12px;
-        padding: 16px max(22px, env(safe-area-inset-right, 0px)) 14px 22px;
+        padding-top: 16px;
+        padding-bottom: 14px;
+        border-radius: 28px;
         overflow-y: auto;
         overscroll-behavior: contain;
+        scrollbar-width: none;
     }
 
     .viewer-heading {
         margin: 0 0 auto;
-        padding-top: 30px; /* clear of the close button */
+        padding-right: 44px; /* clear of the close button */
+    }
+
+    .viewer-meta,
+    .viewer-specs,
+    .viewer-count {
+        font-size: 13px;
     }
 
     .viewer-meta {
-        margin-bottom: 8px;
-        font-size: 11px;
+        margin-bottom: 6px;
     }
 
     .viewer-title {
@@ -1034,32 +956,24 @@
     }
 
     .viewer-specs {
-        margin-top: 8px;
         gap: 4px;
-        font-size: 12px;
+        margin: 10px -44px 0 0;
     }
 
     .viewer-specs div {
-        grid-template-columns: 70px 1fr;
+        grid-template-columns: 80px 1fr;
+        gap: 8px;
     }
 
     .viewer-share {
+        height: 36px;
         margin-top: 12px;
-        height: 32px;
-        padding: 0 12px;
-        font-size: 12px;
-    }
-
-    .viewer-count {
-        font-size: 12px;
+        padding: 0 14px;
+        font-size: 13px;
     }
 
     .viewer-foot {
         gap: 8px;
-    }
-
-    .viewer-strip {
-        padding-bottom: 2px;
     }
 
     .viewer-strip button {
@@ -1068,108 +982,28 @@
     }
 
     .viewer-close {
-        width: 32px;
-        height: 32px;
-        top: calc(env(safe-area-inset-top, 0px) + 14px);
+        top: 18px;
+        right: 18px;
+        width: 36px;
+        height: 36px;
     }
 }
 
-/* The shortest screens (smaller phones on their side) */
-@media (max-height: 360px) and (orientation: landscape) {
-    .viewer-panel {
-        gap: 8px;
-        padding-top: 12px;
-        padding-bottom: 10px;
-    }
+/* ---------- big monitors: the same things, a little bigger ---------- */
 
-    .viewer-heading {
-        padding-top: 26px;
-    }
-
-    .viewer-title {
-        font-size: 24px;
-    }
-
-    .viewer-specs {
-        gap: 2px;
-    }
-
-    .viewer-share {
-        margin-top: 10px;
-    }
-}
-
-/* On a big monitor the details are a little bigger too */
 @media (min-width: 1800px) and (min-height: 900px) {
     .viewer {
-        --panel-width: 480px;
+        --panel-width: 492px;
+        --edge: 36px;
     }
 
     .viewer-meta,
     .viewer-specs,
-    .viewer-share,
     .viewer-count {
-        font-size: 16px;
+        font-size: 17px;
     }
 
     .viewer-specs div {
-        grid-template-columns: 98px 1fr;
+        grid-template-columns: 108px 1fr;
     }
 }
-
-/* Touch screens have no "drag" to explain; the one-time hint covers it */
-@media (hover: none) {
-    .wall-hint {
-        display: none;
-    }
-}
-
-@media (max-width: 760px) {
-
-
-    /* Phones get the same dropdown as computers, with bigger rows to tap */
-    .places-menu {
-        min-width: min(220px, calc(100vw - var(--places-left, 160px) - 10px));
-        border-radius: 20px;
-    }
-
-    .places-menu button {
-        padding: 14px 14px;
-        font-size: 16px;
-    }
-
-    .site-mark {
-        font-size: 18px;
-    }
-
-    /* A slimmer filter pill, so it sits level with the name as one row */
-    .places-button {
-        gap: 6px;
-        padding: 6px 11px 6px 13px;
-        font-size: 12px;
-    }
-
-    /* Phones: one row: name, then Gallery · About, then the toggle */
-    .site-head {
-        --head-height: 60px;
-        grid-template-columns: auto 1fr;
-        gap: 10px;
-    }
-
-
-    .gallery-page .theme-toggle {
-        top: calc(env(safe-area-inset-top, 0px) + 14px);
-        width: 32px;
-        height: 32px;
-    }
-
-    .gallery-page .theme-toggle svg {
-        width: 32px;
-        height: 32px;
-    }
-
-    .wall-hint {
-        display: none;
-    }
-}
-

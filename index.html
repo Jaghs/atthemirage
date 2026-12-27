@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -22,6 +22,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="preload" href="fonts/Vogue.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="apple-touch-icon" sizes="180x180" href="images/favicon/apple-touch-icon.png">
     <link rel="icon" type="image/svg+xml" href="images/favicon/icon.svg">
@@ -36,21 +37,20 @@
 <body class="splash-page">
     <canvas class="mirage" aria-hidden="true"></canvas>
 
-
     <main class="hero">
-        <h1 class="title">AT THE MIRAGE</h1>
-        <!-- Enter: an arrow whose tail breaks up into heat haze -->
-        <a class="enter" href="gallery" aria-label="Enter">
-            <svg viewBox="0 0 120 16" aria-hidden="true">
+        <h1 class="title slits">AT THE MIRAGE</h1>
+        <!-- An arrow whose tail breaks up into heat haze -->
+        <a class="button button-main enter" href="gallery">
+            <span>Enter</span>
+            <svg viewBox="0 0 74 16" aria-hidden="true">
                 <g class="haze">
-                    <line x1="2" y1="8" x2="6" y2="8" style="--o: 0.18" />
-                    <line x1="10" y1="8" x2="17" y2="8" style="--o: 0.32" />
-                    <line x1="21" y1="8" x2="31" y2="8" style="--o: 0.5" />
-                    <line x1="35" y1="8" x2="47" y2="8" style="--o: 0.72" />
+                    <line x1="2" y1="8" x2="6" y2="8" style="--o: 0.3" />
+                    <line x1="10" y1="8" x2="17" y2="8" style="--o: 0.5" />
+                    <line x1="21" y1="8" x2="30" y2="8" style="--o: 0.75" />
                 </g>
                 <g class="shaft">
-                    <line x1="51" y1="8" x2="112" y2="8" />
-                    <path d="M105.5 3.5 L112.5 8 L105.5 12.5" />
+                    <line x1="34" y1="8" x2="70" y2="8" />
+                    <path d="M64.5 3 L71 8 L64.5 13" />
                 </g>
             </svg>
         </a>
@@ -62,6 +62,7 @@
         // The splash page is a single image: no right-click menu here
         document.addEventListener('contextmenu', (event) => event.preventDefault());
     </script>
+    <script src="js/skies.js"></script>
     <script src="js/mirage.js"></script>
     <script src="js/cursor.js"></script>
     <script src="js/photos.js"></script>

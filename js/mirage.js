@@ -26,7 +26,7 @@
 
         uniform vec2 resolution;
         uniform float time;
-        uniform float night;  // 0 = day palette, 1 = night palette
+        uniform vec3 top, upper, lower, base; // the ribbon's colours, from top to bottom
         uniform float bloom;  // 0 = a tight band behind the title, 1 = filling the screen
         uniform float anchor; // height of the title's centre (0 = bottom, 1 = top)
 
@@ -85,35 +85,23 @@
             // smooth minimum width so the colours never squeeze together where it pinches.
             float k = 0.5 - 0.5 * d / sqrt(half_width * half_width + 0.011);
 
-            // Day: a desert sky at dusk, dusty lavender, rose, amber, then a soft red.
-            // Night: deep indigo, plum, ember and a deeper ember over a black sky.
-            vec3 lavender = mix(vec3(0.72, 0.67, 0.89), vec3(0.30, 0.26, 0.60), night);
-            vec3 rose     = mix(vec3(0.93, 0.63, 0.71), vec3(0.58, 0.27, 0.55), night);
-            vec3 amber    = mix(vec3(0.98, 0.75, 0.52), vec3(0.92, 0.45, 0.32), night);
-            vec3 red      = mix(vec3(0.91, 0.47, 0.40), vec3(0.80, 0.33, 0.27), night);
-
-            vec3 colour = mix(lavender, rose, ease(-0.1, 0.45, k));
-            colour = mix(colour, amber, ease(0.25, 0.80, k));
-            colour = mix(colour, red, ease(0.65, 1.20, k));
-
-            // Faint silky striations running along the ribbon (daytime only).
-            colour += 0.012 * (1.0 - night) * (noise(vec2(x * 1.5 + t * 0.05, clamp(k, -0.5, 1.5) * 14.0)) - 0.5);
+            vec3 colour = mix(top, upper, ease(-0.1, 0.45, k));
+            colour = mix(colour, lower, ease(0.25, 0.80, k));
+            colour = mix(colour, base, ease(0.65, 1.20, k));
 
             // How strongly the ribbon shows: a soft glow, full in the middle and dying
-            // away smoothly. The top dissolves a little more gently than the bottom,
-            // and at night both glow out further.
-            float spreadTop = mix(0.07, 0.07 + 0.05 * night, b) + 1.3 * half_width;
-            float spreadBottom = mix(0.06, 0.06 + 0.05 * night, b) + 1.2 * half_width;
+            // away smoothly. The top dissolves a little more gently than the bottom.
+            float spreadTop = mix(0.07, 0.12, b) + 1.3 * half_width;
+            float spreadBottom = mix(0.06, 0.11, b) + 1.2 * half_width;
             float above = 1.0 / (1.0 + exp(-d / 0.04));
             float u = d / mix(spreadBottom, spreadTop, above);
             float edge = exp(-u * u * (0.6 + 0.4 * u * u));
 
-            vec3 background = mix(vec3(0.945, 0.937, 0.925), vec3(0.0), night); // true black at night for OLED
-            vec3 c = mix(background, colour, edge * 0.95);
+            vec3 c = colour * edge * 0.95; // over true black, for OLED screens
 
             // Fine, subtle grain, mostly within the ribbon (fixed to the pixel grid so
-            // it doesn't flicker). At night the empty sky gets none, so it stays pure black.
-            c += (hash(gl_FragCoord.xy) - 0.5) * (0.012 * (1.0 - night) + 0.03 * edge);
+            // it doesn't flicker). The empty sky gets none, so it stays pure black.
+            c += (hash(gl_FragCoord.xy) - 0.5) * 0.03 * edge;
             c = max(c, 0.0);
 
             gl_FragColor = vec4(c, 1.0);
@@ -156,13 +144,14 @@
 
     const uResolution = gl.getUniformLocation(program, 'resolution');
     const uTime = gl.getUniformLocation(program, 'time');
-    const uNight = gl.getUniformLocation(program, 'night');
     const uBloom = gl.getUniformLocation(program, 'bloom');
     const uAnchor = gl.getUniformLocation(program, 'anchor');
+    const uColours = ['top', 'upper', 'lower', 'base'].map((name) => gl.getUniformLocation(program, name));
 
-    // Fade smoothly between the day and night palettes when the theme changes.
-    const isDark = () => document.documentElement.dataset.theme === 'dark';
-    let night = isDark() ? 1 : 0;
+    // The sky's colours: it drifts from the ones it has to the ones it's given
+    const numbers = (colours) => colours.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255));
+    let wanted = numbers((window.SKIES && window.SKIES.dusk) || ['#4d4299', '#94458c', '#eb7352', '#cc5445']);
+    let colours = wanted;
 
     // Render at the screen's real pixel density (up to 2x) so the grain stays
     // fine instead of being stretched into visible specks. Pages where the sky is
@@ -192,6 +181,7 @@
         sessionStorage.removeItem('mirage');
         if (handoff && !title) {
             time = handoff.time;
+            if (handoff.colours) colours = wanted = handoff.colours;
             continuing = true;
         }
     } catch (e) {}
@@ -211,7 +201,8 @@
         const dt = last === null ? 0 : Math.min(now - last, 100) / 1000;
         time += dt;
         last = now;
-        night += ((isDark() ? 1 : 0) - night) * Math.min(1, dt * 3);
+        const near = 1 - Math.exp(-dt * 4);
+        if (colours !== wanted) colours = colours.map((c, i) => c.map((v, k) => v + (wanted[i][k] - v) * near));
         if (bloomTween) {
             const p = Math.min(1, (now - bloomTween.start) / bloomTween.duration);
             bloom = bloomTween.from + (bloomTween.to - bloomTween.from) * easeInOut(p);
@@ -222,19 +213,18 @@
         }
         resize();
         gl.uniform1f(uTime, time);
-        gl.uniform1f(uNight, night);
+        uColours.forEach((place, i) => gl.uniform3fv(place, colours[i]));
         gl.uniform1f(uBloom, bloom);
         gl.uniform1f(uAnchor, anchorHeight());
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    // The sky rests while it can't be seen (an open photo covers it), and stands
-    // still on phones and tablets that are set to less movement
+    // On phones and tablets that are set to less movement the sky stands still, and
+    // is only drawn again when something about it changes
     const calm = window.matchMedia('(prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse)').matches;
-    let resting = false, running = false;
+    let running = false;
     function loop(now) {
         running = false;
-        if (resting) return;
         draw(now);
         if (!calm || bloomTween) run();
     }
@@ -245,22 +235,22 @@
         requestAnimationFrame(loop);
     }
 
-    // Standing still, it only has to be drawn again when the window changes
     if (calm) window.addEventListener('resize', run);
 
-    // Used by the enter button: bloom the ribbon out (or back), then resolve.
     window.mirage = {
+        // Give the sky other colours: four of them, from top to bottom
+        paint(sky) {
+            if (!sky) return;
+            wanted = numbers(sky);
+            if (calm) colours = wanted;
+            run();
+        },
+        // Used on the way into the gallery: bloom the ribbon out, then resolve
         bloomTo(to, duration) {
             return new Promise((done) => {
                 bloomTween = { from: bloom, to, duration, start: performance.now(), done };
                 run();
             });
-        },
-        rest(still) {
-            resting = still;
-            if (still) return;
-            last = null; // carry on from where it stood, without a jump
-            run();
         },
         reset() {
             bloomTween = null;
@@ -292,7 +282,7 @@
                 };
                 sky = column(Math.round(small.width / 2));
             } catch (e) {}
-            try { sessionStorage.setItem('mirage', JSON.stringify({ time, still, sky })); } catch (e) {}
+            try { sessionStorage.setItem('mirage', JSON.stringify({ time, still, sky, colours })); } catch (e) {}
         },
     };
 
