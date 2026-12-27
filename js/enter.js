@@ -1,5 +1,6 @@
-// "Enter": the title dissolves into the sky while the ribbon blooms out to fill
-// the screen, then the gallery opens with the ribbon carrying on where it left off.
+// The entry page: the name turns into "Enter" when you come near, and pressing it, or
+// anywhere on the sky, dissolves it while the ribbon blooms out to fill the screen.
+// The gallery then opens with the ribbon carrying on where it left off.
 (function () {
     const link = document.querySelector('.enter');
     if (!link) return;
@@ -24,6 +25,20 @@
             window.mirage.handoff();
             window.location.href = link.href;
         });
+    });
+
+    // Near: with a mouse on it, or from the keyboard. A touch screen has no "near", so
+    // there the name turns into the word by itself, once it has been read.
+    const near = (yes) => link.classList.toggle('is-near', yes);
+    link.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && near(true));
+    link.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && near(false));
+    link.addEventListener('focus', () => link.matches(':focus-visible') && near(true));
+    link.addEventListener('blur', () => near(false));
+    if (window.matchMedia('(hover: none)').matches) setTimeout(() => near(true), 1600);
+
+    // Anywhere on the sky counts
+    document.querySelector('.hero').addEventListener('click', (event) => {
+        if (!link.contains(event.target)) link.click();
     });
 
     // As soon as the splash page has loaded, quietly fetch what the gallery needs
