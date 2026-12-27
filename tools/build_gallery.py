@@ -177,7 +177,7 @@ def is_colour(image):
     return ImageStat.Stat(small.convert('HSV')).mean[1] > 12
 
 
-DUSK = ((77, 66, 153), (148, 69, 140), (235, 115, 82), (204, 84, 69))  # as in js/skies.js
+DUSK = ((77, 66, 153), (148, 69, 140), (235, 115, 82), (204, 84, 69))  # as in js/mirage.js
 
 
 def sky_of(image):

@@ -4,41 +4,24 @@
     font-display: swap;
 }
 
-/* Geist, by Vercel (free to use: SIL Open Font License, fonts/Geist-license.txt) */
-@font-face {
-    font-family: 'Geist';
-    src: url('../fonts/Geist.woff2') format('woff2');
-    font-weight: 100 900;
-    font-display: swap;
-}
-
 :root {
-    color-scheme: dark;
-    --bg: #000000;
-    --ink: #f4f0ea;
-    --muted: rgba(244, 240, 234, 0.64);
-    --red: #f03a2f;
-
-    /* Glass: what floats over the sky. A bright edge on top, as if lit from above. */
-    --glass: rgba(20, 16, 28, 0.42);
-    --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    --glass-blur: blur(22px) saturate(160%);
-    --lit: rgba(255, 255, 255, 0.14); /* what's chosen, or pointed at, on glass */
-
-    /* One height for everything you press, one distance from the screen's sides */
-    --button: 44px;
-    --side: 24px;
-
+    --bg: #f1efec;
+    --ink: #111111;
+    --muted: #3c3c40;
+    --red: #e3261e;
+    --toggle-track: rgba(255, 255, 255, 0.55);
+    --toggle-line: rgba(17, 17, 17, 0.16);
+    --sun: #f2a23e;
+    --moon: #ece7f7;
     /* Still stand-in for the animated ribbon if WebGL is unavailable */
     --fallback: linear-gradient(160deg,
         transparent 18%,
-        rgba(77, 66, 153, 0.6) 34%,
-        rgba(148, 69, 140, 0.6) 48%,
-        rgba(235, 115, 82, 0.55) 62%,
-        rgba(184, 43, 46, 0.5) 74%,
+        rgba(184, 171, 227, 0.6) 34%,
+        rgba(237, 161, 181, 0.6) 48%,
+        rgba(250, 191, 133, 0.6) 62%,
+        rgba(232, 120, 102, 0.5) 74%,
         transparent 88%);
-    --display: 'Vogue', Didot, 'Bodoni 72', serif;
-    --sans: 'Geist', -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
     /* Everything that moves uses one of three springs: quick at the start, then
@@ -73,6 +56,23 @@
     }
 }
 
+/* Night in the desert */
+:root[data-theme="dark"] {
+    --bg: #000000;
+    --ink: #f1efec;
+    --red: #f03a2f;
+    --toggle-track: rgba(255, 255, 255, 0.06);
+    --toggle-line: rgba(241, 239, 236, 0.22);
+    --fallback: linear-gradient(160deg,
+        transparent 18%,
+        rgba(77, 66, 153, 0.6) 34%,
+        rgba(148, 69, 140, 0.6) 48%,
+        rgba(235, 115, 82, 0.55) 62%,
+        rgba(184, 43, 46, 0.5) 74%,
+        transparent 88%);
+    color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -94,6 +94,7 @@ body {
 body {
     background: var(--bg);
     color: var(--ink);
+    transition: background-color 0.8s var(--ease), color 0.8s var(--ease);
     font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
@@ -134,64 +135,7 @@ html.has-still body {
     transition-duration: 0.25s;
 }
 
-/* ---------- buttons ---------- */
-
-/* Everything you press is glass */
-.button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    height: var(--button);
-    padding: 0 20px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-edge);
-    color: var(--ink);
-    font: 500 15px/1 var(--sans);
-    letter-spacing: -0.005em;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    scale: 1;
-    transition: scale var(--touch-time) var(--touch), background-color var(--fade), opacity var(--fade);
-}
-
-.button:active {
-    scale: 0.95;
-}
-
-.button:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
-}
-
-.button svg {
-    flex: none;
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.button-round {
-    width: var(--button);
-    padding: 0;
-}
-
-@media (hover: hover) {
-    .button:hover {
-        background-color: rgba(58, 50, 70, 0.55);
-    }
-}
-
-/* ---------- the entry page ---------- */
+/* ---------- hero ---------- */
 
 .hero {
     position: relative;
@@ -208,16 +152,12 @@ html.has-still body {
 .title {
     margin: 0;
     color: var(--red);
-    font-family: var(--display);
+    font-family: 'Vogue', Didot, 'Bodoni 72', serif;
     font-weight: normal;
     font-size: clamp(40px, 12vw, 150px);
     line-height: 0.9;
     letter-spacing: 0.01em;
     white-space: nowrap;
-}
-
-/* Heat haze in the name of the site and of a place */
-.slits {
     /* Heat haze: the lower third of the letters breaks into slits that thin
        out, spread apart and fade towards the ground, like the enter arrow's
        tail. Measured in em against Vogue's capitals (top 0, baseline 0.69em),
@@ -305,6 +245,12 @@ html.has-still body {
     .enter:hover .shaft {
         transform: translateX(9px);
     }
+
+    .theme-toggle:hover .sun-core,
+    .theme-toggle:hover .sun-glow,
+    .theme-toggle:hover .moon {
+        fill: var(--red);
+    }
 }
 
 .enter:active {
@@ -315,6 +261,18 @@ html.has-still body {
     outline: 1px solid var(--ink);
     outline-offset: 4px;
     border-radius: 4px;
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+}
+
+/* Tagline (gallery page) */
+.tagline {
+    margin: 0;
+    font-size: clamp(14px, 1.4vw, 18px);
+    letter-spacing: 0.02em;
 }
 
 /* The splash page can't be selected, dragged or long-pressed */
@@ -496,37 +454,68 @@ html.has-still body {
     z-index: 2;
     /* Clear of the home bar and Safari's toolbar on iPhones */
     bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-    right: max(var(--side), env(safe-area-inset-right, 0px));
+    right: max(24px, env(safe-area-inset-right, 0px));
     margin: 0;
-    color: var(--muted);
-    font: 13px/1.5 var(--sans);
+    color: color-mix(in srgb, var(--ink) 62%, transparent);
+    font: 12px/1.6 var(--sans);
+    letter-spacing: 0.04em;
     white-space: nowrap;
     pointer-events: none;
+    animation: rise 1.4s var(--ease) 0.6s both;
 }
 
 .is-leaving .credit {
-    animation: leave 0.5s var(--ease) forwards;
+    animation: leave 0.6s var(--ease) forwards;
 }
 
 /* ---------- entrance ---------- */
 
-/* The entry page is simply there. Only the haze in the title moves. */
-.slits {
+.title,
+.enter,
+.tagline,
+.theme-toggle {
+    animation: rise 1.4s var(--ease) both;
+}
+
+.tagline      { animation-delay: 0.4s; }
+
+.title {
     animation:
+        rise 1.4s var(--ease) both,
         slit-1 3.4s ease-in-out -0.4s infinite,
         slit-2 3.4s ease-in-out -1.2s infinite,
         slit-3 3.4s ease-in-out -2s infinite,
         slit-4 3.4s ease-in-out -2.8s infinite;
 }
 
-/* Leaving through "enter": the title dissolves into the sky while the ribbon
-   blooms outward; the button fades a little sooner */
+.enter        { animation-delay: 0.3s; }
+.theme-toggle { animation-delay: 0.6s; }
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+        filter: blur(10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: blur(0);
+    }
+}
+
+/* Leaving through "enter": the title slowly dissolves into the sky while the
+   ribbon blooms outward; the button and toggle fade a little sooner */
 .is-leaving .title {
     animation: dissolve 1s var(--ease) forwards;
     pointer-events: none;
 }
 
 @keyframes dissolve {
+    from {
+        opacity: 1;
+        filter: blur(0);
+    }
     to {
         opacity: 0;
         filter: blur(18px);
@@ -534,13 +523,18 @@ html.has-still body {
 }
 
 .is-leaving .enter,
-.is-leaving .back,
-.is-leaving .lost {
-    animation: leave 0.5s var(--ease) forwards;
+.is-leaving .theme-toggle {
+    animation: leave 0.6s var(--ease) forwards;
     pointer-events: none;
 }
 
+.is-leaving .theme-toggle { animation-delay: 0.05s; }
+
 @keyframes leave {
+    from {
+        opacity: 1;
+        filter: blur(0);
+    }
     to {
         opacity: 0;
         filter: blur(12px);
@@ -548,7 +542,11 @@ html.has-still body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .slits,
+    .title,
+    .enter,
+    .tagline,
+    .theme-toggle,
+    .theme-toggle .sun-glow,
     .enter .haze line {
         animation: none;
     }

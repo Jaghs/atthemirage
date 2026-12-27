@@ -150,7 +150,8 @@
 
     // The sky's colours: it drifts from the ones it has to the ones it's given
     const numbers = (colours) => colours.map((hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255));
-    let wanted = numbers((window.SKIES && window.SKIES.dusk) || ['#4d4299', '#94458c', '#eb7352', '#cc5445']);
+    const dusk = numbers(['#4d4299', '#94458c', '#eb7352', '#cc5445']);
+    let wanted = dusk;
     let colours = wanted;
 
     // Render at the screen's real pixel density (up to 2x) so the grain stays
@@ -238,10 +239,9 @@
     if (calm) window.addEventListener('resize', run);
 
     window.mirage = {
-        // Give the sky other colours: four of them, from top to bottom
+        // Give the sky other colours (four, from top to bottom), or its own dusk again
         paint(sky) {
-            if (!sky) return;
-            wanted = numbers(sky);
+            wanted = sky ? numbers(sky) : dusk;
             if (calm) colours = wanted;
             run();
         },

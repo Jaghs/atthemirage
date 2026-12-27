@@ -25,7 +25,7 @@
     document.body.append(glow, dot, hand);
     document.documentElement.classList.add('has-haze-cursor');
 
-    const CLICKABLE = 'a, button, [role="button"], .tile-photo, .viewer-img';
+    const CLICKABLE = 'a, button, [role="button"], .tile-photo, .viewer-img, .places-menu button';
     let x = -100, y = -100, gx = -100, gy = -100;
     let shown = false;
 

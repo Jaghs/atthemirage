@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -39,7 +39,6 @@
         })();
     </script>
     <link rel="preload" href="fonts/Vogue.ttf" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/gallery.css">
     <link rel="apple-touch-icon" sizes="180x180" href="images/favicon/apple-touch-icon.png">
@@ -55,34 +54,21 @@
 <body class="gallery-page">
     <canvas class="mirage" aria-hidden="true" data-max-resolution="1"></canvas>
 
-    <header class="site-head">
-        <a class="site-mark" href="/">
-            <!-- The site's icon: the sky in a circle -->
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-                <defs>
-                    <linearGradient id="mark" x1="0.42" y1="0" x2="0.58" y2="1">
-                        <stop offset="0" stop-color="#4d4299" />
-                        <stop offset="0.4" stop-color="#94458c" />
-                        <stop offset="0.7" stop-color="#eb7352" />
-                        <stop offset="1" stop-color="#cc5445" />
-                    </linearGradient>
-                </defs>
-                <circle cx="32" cy="32" r="32" fill="url(#mark)" />
-            </svg>
-            <span>AT THE MIRAGE</span>
-        </a>
-        <!-- Where the photos are from; opens the places (filled in by gallery.js) -->
-        <button class="where" type="button" aria-expanded="false" aria-controls="atlas">
-            <span class="where-name">Everywhere</span>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" /></svg>
-        </button>
-    </header>
-    <nav class="atlas" id="atlas" aria-label="Places" hidden>
-        <div class="atlas-list"></div>
-        <button class="shuffle" type="button">Shuffle the photos</button>
-    </nav>
 
-    <p class="wall-hint" aria-hidden="true">Drag to explore</p>
+    <header class="site-head">
+        <a class="site-mark" href="/">AT THE MIRAGE</a>
+    </header>
+    <!-- Places: filters the gallery (the list is filled in by gallery.js) -->
+    <div class="places">
+        <button class="places-button" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="places-current">Everywhere</span>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" /></svg>
+        </button>
+        <div class="places-menu" role="menu" aria-label="Places" hidden></div>
+    </div>
+    <div class="places-scrim" hidden></div>
+
+    <p class="wall-hint" aria-hidden="true">drag to explore</p>
     <p class="credit">© 2026 Jagvir</p>
 
     <!-- Shown only while the photos are still loading on a slow connection -->
@@ -99,7 +85,7 @@
     </div>
 
     <!-- First visit on a phone: how the wall works (shown once) -->
-    <p class="touch-hint" aria-hidden="true" hidden>Swipe to explore</p>
+    <p class="touch-hint" aria-hidden="true" hidden>swipe to explore</p>
 
 
     <!-- The wall: an endless grid of photos you can drag in any direction -->
@@ -134,7 +120,6 @@
     </div>
 
     <script src="js/photos.js"></script>
-    <script src="js/skies.js"></script>
     <script src="js/mirage.js"></script>
     <script src="js/cursor.js"></script>
     <script src="js/gallery.js"></script>
