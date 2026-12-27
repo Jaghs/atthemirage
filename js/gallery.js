@@ -1072,8 +1072,7 @@
     function markPlace() {
         placeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === chosen)));
         whereButton.querySelector('.where-name').textContent = nameOf(chosen);
-        whereButton.querySelector('.where-count').textContent = chosen === 'all' ? photos.length : countOf(chosen);
-        whereButton.setAttribute('aria-label', `Places, now ${nameOf(chosen)}`);
+        whereButton.setAttribute('aria-label', `Choose a place, now ${nameOf(chosen)}`);
         hint.textContent = chosen === 'all' ? 'Drag to explore' : '';
     }
 

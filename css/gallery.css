@@ -68,6 +68,16 @@
     pointer-events: none;
 }
 
+.gallery-page::before,
+.gallery-page::after {
+    transition: opacity var(--fold-time);
+}
+
+.gallery-page.is-viewing::before,
+.gallery-page.is-viewing::after {
+    opacity: 0;
+}
+
 .gallery-page::before {
     top: 0;
     height: calc(env(safe-area-inset-top, 0px) + 120px);
@@ -134,13 +144,15 @@
     border-radius: 4px;
 }
 
-/* One word: where the photos are from. It opens the places. */
+/* One word: where the photos are from. The arrow says there's more to choose from,
+   and turns over while the places are open. */
 .where {
     display: inline-flex;
-    align-items: baseline;
-    gap: 7px;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
     margin-right: -14px;
-    padding: 14px;
+    padding: 0 14px;
     border: 0;
     background: none;
     color: var(--ink);
@@ -155,11 +167,25 @@
     scale: 0.95;
 }
 
-.where-count {
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
+.where svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: rotate var(--touch-time) var(--touch), translate var(--touch-time) var(--touch);
+}
+
+.where[aria-expanded="true"] svg {
+    rotate: 180deg;
+}
+
+@media (hover: hover) {
+    .where:not([aria-expanded="true"]):hover svg {
+        translate: 0 3px;
+    }
 }
 
 .where:focus-visible {
@@ -180,6 +206,7 @@
     justify-content: center;
     gap: clamp(8px, 2svh, 24px);
     padding: calc(env(safe-area-inset-top, 0px) + 64px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    background: rgba(3, 2, 6, 0.16); /* so the names can be read on every country's sky */
     opacity: 0;
     transition: opacity var(--fade);
 }
@@ -567,13 +594,12 @@
     outline: none;
 }
 
-/* The open photo's own sky shines behind it, dimmed so the photo stays the
-   brightest thing on the screen */
+/* The open photo's own sky shines behind it, only a touch dimmed */
 .viewer::before {
     content: "";
     position: fixed;
     inset: 0;
-    background: rgba(3, 2, 6, 0.36);
+    background: rgba(3, 2, 6, 0.08);
     opacity: 0;
     transition: opacity var(--fold-time) var(--ease);
     pointer-events: none;
@@ -656,6 +682,16 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side));
     width: calc(var(--column) - var(--side) * 2);
     pointer-events: none;
+    isolation: isolate;
+}
+
+/* A soft shadow under the words, so they can be read where the sky is bright */
+.viewer-heading::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -70px -60px -60px -80px;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.24) 55%, transparent);
 }
 
 .viewer-title {
@@ -679,7 +715,7 @@
 
 .viewer-specs {
     margin-top: 4px;
-    color: var(--muted);
+    color: rgba(244, 240, 234, 0.8);
     font-variant-numeric: tabular-nums;
 }
 
@@ -845,6 +881,10 @@
         width: auto;
         margin: 0 16px;
         padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    }
+
+    .viewer-heading::before {
+        inset: -30px -16px 0; /* no wider than the screen, or it could be swiped sideways */
     }
 
     .viewer-title {
