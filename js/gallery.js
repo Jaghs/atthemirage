@@ -19,14 +19,12 @@
     const viewImg = viewer.querySelector('.viewer-img');
     const strip = viewer.querySelector('.viewer-strip');
     const heading = viewer.querySelector('.viewer-heading');
-    const metaEl = viewer.querySelector('.viewer-meta');
-    const titleEl = viewer.querySelector('.viewer-title');
-    const specsEl = viewer.querySelector('.viewer-specs');
     const countEl = viewer.querySelector('.viewer-count');
     const closeButton = viewer.querySelector('.viewer-close');
     // Phones and upright tablets show an open photo stacked above its details
     const phone = window.matchMedia('(orientation: portrait) and (max-width: 1100px)');
-    const N = photos.length;
+    // A mouse or trackpad: photos show their colours when pointed at
+    const hovers = window.matchMedia('(hover: hover)').matches;
 
     const mod = (a, n) => ((a % n) + n) % n;
 
@@ -34,17 +32,18 @@
 
     // A place for each country that has photos, with the most photographed first
     // (ties in alphabetical order), so the list sorts itself as photos are added
-    const LABELS = {};
     const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const countOf = (name) => photos.filter((p) => p.group === name).length;
     const groupNames = [...new Set(photos.map((p) => p.group).filter(Boolean))]
         .sort((a, b) => countOf(b) - countOf(a) || a.localeCompare(b));
 
-    // "all" shows the endless wall; a place lays its photos out once, centred
+    // "all" shows the endless wall; a place lays its photos out once, centred.
+    // "chosen" is what was picked last: the wall follows once it has faded out.
     let group = 'all';
+    let chosen = 'all';
     // Everywhere: all the photos in a random order, shuffled fresh on each visit
     // (and kept for the rest of the visit, so switching places doesn't reshuffle)
-    const randomOrder = photos.map((_, i) => i);
+    let randomOrder = photos.map((_, i) => i);
     for (let i = randomOrder.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [randomOrder[i], randomOrder[j]] = [randomOrder[j], randomOrder[i]];
@@ -76,30 +75,76 @@
     let velX = 0, velY = 0; // mouse-drag momentum
     let dirty = true;
 
-    // Which photo sits in a given cell. Neighbours always differ, and the
-    // pattern repeats far enough apart that the wall never feels like a grid of copies.
-    const photoAt = (col, row) => list[mod(col + row * 7, list.length)];
+    // Which photo sits in a given cell: along a row they follow each other, and
+    // each row starts "shift" photos further on than the row above it.
+    let shift = 0;
+    const photoAt = (col, row) => list[mod(col + row * shift, list.length)];
+
+    // How many columns apart the same photo comes back, at the closest, within
+    // this many rows. Further apart than the screen is wide: never seen twice.
+    function apart(step, down) {
+        let closest = list.length;
+        for (let row = 1; row < down; row++) {
+            const over = mod(row * step, list.length);
+            closest = Math.min(closest, over, list.length - over);
+        }
+        return closest;
+    }
+
+    // Keeps the shift there is while it's good enough for the screen, so the wall
+    // isn't dealt again whenever the window changes size
+    function chooseShift(across, down) {
+        if (shift && apart(shift, down) >= Math.min(across, list.length)) return;
+        let best = 0;
+        for (let step = 1; step < list.length; step++) {
+            const far = apart(step, down);
+            if (far > best) {
+                best = far;
+                shift = step;
+            }
+        }
+    }
+
+    // Photos from the same trip (a set of portraits, say) never sit beside or
+    // above each other: each spot takes the first photo that differs from those
+    // around it.
+    function spreadOut(order) {
+        const trip = (i) => photos[i].group + photos[i].date;
+        const left = order.slice(), out = [], n = order.length;
+        while (left.length) {
+            const at = out.length;
+            const around = [1, shift - 1, shift, shift + 1]
+                .flatMap((gap) => [out[at - gap], out[at + gap - n]])
+                .filter((i) => i !== undefined).map(trip);
+            const pick = left.findIndex((i) => !around.includes(trip(i)));
+            out.push(left.splice(Math.max(0, pick), 1)[0]);
+        }
+        return out;
+    }
 
     function measure() {
         const w = window.innerWidth;
         // Small photos on phones, including on their side (short screens)
         const short = window.innerHeight < 560;
-        cellW = w < 600 || short ? 150 : Math.min(280, Math.max(200, w * 0.16));
+        // (whole pixels, so the wall can be moved without anything shifting a hair)
+        cellW = w < 600 || short ? 150 : Math.round(Math.min(280, Math.max(200, w * 0.16)));
         boxW = cellW * 0.7;
         boxH = cellW * 1.2 * 0.7;
         // Rows sit far enough apart that, with the first row just below the places
         // button, the row above stays hidden behind the header
         const head = document.querySelector('.site-head').getBoundingClientRect().bottom;
         const needed = belowPlaces() - head + 4;
-        cellH = boxH + Math.max(cellW * 1.2 * 0.3, needed);
+        cellH = Math.round(boxH + Math.max(cellW * 1.2 * 0.3, needed));
         if (isSet()) {
             // Just this place's photos, in as few rows as fit the screen
             const fitCols = Math.max(1, Math.floor((w - 32) / cellW));
             rows = Math.ceil(list.length / fitCols);
             cols = Math.ceil(list.length / rows); // balanced rows, e.g. 4 + 3 rather than 6 + 1
         } else {
-            cols = Math.ceil(w / cellW) + 1 + OVERSCAN * 2;
-            rows = Math.ceil(window.innerHeight / cellH) + 1 + OVERSCAN * 2;
+            const across = Math.ceil(w / cellW) + 1, down = Math.ceil(window.innerHeight / cellH) + 1;
+            cols = across + OVERSCAN * 2;
+            rows = down + OVERSCAN * 2;
+            chooseShift(across, down);
         }
     }
 
@@ -133,7 +178,50 @@
         offX = ORIGIN - wall.scrollLeft;
         offY = ORIGIN - wall.scrollTop;
         dirty = true;
+        clearTimeout(resting);
+        resting = setTimeout(recentre, 400);
     }, { passive: true });
+
+    // The wall repeats itself every so many columns and rows. Once it's standing
+    // still far from the middle, it goes back by exactly that much: the same photos
+    // in the same places, and never an edge to run into.
+    let resting = null;
+    function recentre() {
+        if (isSet() || dragging || viewerOpen || closing) return;
+        const wide = list.length * cellW, high = list.length * cellH;
+        const x = Math.round(offX / wide) * wide, y = Math.round(offY / high) * high;
+        if (!x && !y) return;
+        offX -= x;
+        offY -= y;
+        applyScroll();
+        render();
+    }
+
+    // Moves the wall, as little as possible, so that this photo is where the photo
+    // of the given cell is now. Returns the photo's own cell.
+    function bringTo(index, cell, sameRow) {
+        const wanted = list.indexOf(index), here = cell.col + cell.row * shift, n = list.length;
+        let best = null;
+        for (let down = sameRow ? 0 : -3; down <= (sameRow ? 0 : 3); down++) {
+            let over = mod(wanted - here - down * shift, n);
+            if (over > n / 2) over -= n;
+            const far = Math.abs(over) * cellW + Math.abs(down) * cellH;
+            if (!best || far < best.far) best = { over, down, far };
+        }
+        offX -= best.over * cellW;
+        offY -= best.down * cellH;
+        applyScroll();
+        render();
+        return { col: cell.col + best.over, row: cell.row + best.down };
+    }
+
+    // The cell nearest the middle of the screen
+    const middleCell = () => ({
+        col: Math.round((window.innerWidth / 2 - offX) / cellW - 0.5),
+        row: Math.round((window.innerHeight / 2 - offY) / cellH - 0.5),
+    });
+
+    const tileAt = (cell) => tiles.find((t) => t.col === cell.col && t.row === cell.row);
 
     function buildTiles() {
         plane.textContent = '';
@@ -158,19 +246,23 @@
             colour.decoding = 'async';
             colour.draggable = false;
             colour.alt = '';
+            colour.fetchPriority = 'low'; // the black-and-white wall comes first
             frame.append(img, colour);
             const label = document.createElement('span');
             label.className = 'tile-label';
             tile.append(frame, label);
-            tile.addEventListener('click', () => {
+            const entry = { el: tile, img, colour, frame, label, index: -1 };
+            tile.addEventListener('click', (event) => {
                 if (suppressClick) {
                     suppressClick = false; // that was the end of a mouse drag
                     return;
                 }
-                open(tile);
+                open(entry, { keyboard: event.detail === 0 });
             });
+            // A head start: by the time the finger is lifted, the photo is on its way
+            tile.addEventListener('pointerdown', () => fetchPhoto(photos[entry.index].src));
             plane.append(tile);
-            tiles.push({ el: tile, img, colour, frame, label, index: -1 });
+            tiles.push(entry);
         }
         dirty = true;
     }
@@ -181,11 +273,12 @@
         // the screen exist, and they're moved along while out of sight
         const firstCol = Math.floor(-offX / cellW) - OVERSCAN;
         const firstRow = Math.floor(-offY / cellH) - OVERSCAN;
-        let i = 0;
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-                const tile = tiles[i++];
                 const col = firstCol + c, row = firstRow + r;
+                // A tile keeps its cell for as long as that's near the screen: only
+                // the ones that fall off one side come back on the other
+                const tile = tiles[mod(row, rows) * cols + mod(col, cols)];
                 if (tile.col !== col || tile.row !== row) {
                     tile.col = col;
                     tile.row = row;
@@ -196,8 +289,6 @@
         }
     }
 
-    // The space between the header and the places button; the first row of photos
-    // sits the same distance below the button, so nothing is behind it on arrival
     // Where the first row of photos starts: just under the header (the places
     // button sits inside it)
     function belowPlaces() {
@@ -235,15 +326,16 @@
         const photo = photos[index];
         const size = fit(photo, boxW, boxH);
         tile.index = index;
-        tile.img.src = photo.wall || photo.src;
-        tile.img.alt = photo.title;
-        if (photo.wall) tile.colour.src = photo.src;
-        else tile.colour.removeAttribute('src');
-        tile.colour.hidden = !photo.wall;
+        tile.img.src = photo.wall;
+        tile.img.alt = '';
+        // The colours are only ever seen by pointing at a photo
+        tile.colour.hidden = !hovers || !photo.colour;
+        if (tile.colour.hidden) tile.colour.removeAttribute('src');
+        else tile.colour.src = photo.small;
         tile.frame.style.width = size.width + 'px';
         tile.frame.style.height = size.height + 'px';
         tile.label.textContent = photo.title;
-        tile.el.setAttribute('aria-label', photo.title);
+        tile.el.setAttribute('aria-label', [photo.title, photo.place || photo.group].filter(Boolean).join(', '));
         tile.el.dataset.index = index;
     }
 
@@ -267,6 +359,9 @@
     // Dragging with a mouse (touch screens and trackpads scroll natively)
     let dragging = false, pointerId = null, lastX = 0, lastY = 0, travelled = 0, lastMove = 0;
     let suppressClick = false;
+
+    // Touching the wall while a photo is still flying back: it lands at once
+    ['pointerdown', 'wheel'].forEach((type) => wall.addEventListener(type, () => landNow(), { passive: true, capture: true }));
 
     wall.addEventListener('pointerdown', (event) => {
         if (event.pointerType !== 'mouse' || event.button !== 0 || viewerOpen || isSet()) return;
@@ -327,35 +422,83 @@
 
     // ---------------------------------------------------------------- viewer
 
-    let viewerOpen = false;
-    let busy = false;
+    let viewerOpen = false; // a photo is open, or on its way there
+    let closing = false;    // a photo is on its way back to the wall
     let current = 0;
-    let sourceTile = null;
+    let sourceCell = null;  // the cell of the wall the open photo came from
     let zoomed = false;
     let closedByKeyboard = false;
 
-    // Thumbnails of every photo, for jumping between them
-    photos.forEach((photo, index) => {
+    // Photo files are asked for once; the ones in "ready" can be shown at once
+    const asked = new Map(), ready = new Set();
+    function fetchPhoto(url) {
+        if (!asked.has(url)) {
+            const img = new Image();
+            img.src = url;
+            asked.set(url, img.decode().then(() => ready.add(url), () => asked.delete(url)));
+        }
+        return asked.get(url);
+    }
+
+    // The best copy of a photo that's here already: if nothing else, the small
+    // one from the wall. So there's never an empty frame to look at.
+    const copies = (photo) => [photo.wall, photo.small, photo.src, photo.large];
+    const bestCopy = (photo) => copies(photo).filter((url) => ready.has(url)).pop() || photo.wall;
+
+    // Shows the open photo, and swaps in the sharper copies as they arrive
+    function paint(photo) {
+        const showBest = () => {
+            const best = bestCopy(photo);
+            if (viewerOpen && photos[current] === photo && viewImg.getAttribute('src') !== best) viewImg.src = best;
+        };
+        showBest();
+        viewImg.alt = photo.title;
+        fetchPhoto(photo.src).then(() => {
+            showBest();
+            if (!viewerOpen || photos[current] !== photo) return;
+            fetchPhoto(photo.large).then(showBest);
+            // The ones on either side, so moving on shows them straight away
+            [1, -1].forEach((side) => fetchPhoto(photos[beside(side)].src));
+        });
+    }
+
+    // The photo before (-1) or after (1) the open one
+    const beside = (side) => list[mod(list.indexOf(current) + side, list.length)];
+
+    // Thumbnails for jumping between photos, in the order the arrows go
+    const thumbs = photos.map((photo, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.setAttribute('aria-label', photo.title);
         const img = document.createElement('img');
-        img.src = photo.src;
+        img.src = photo.small;
         img.alt = '';
         img.loading = 'lazy';
         button.append(img);
-        button.dataset.index = index;
-        button.addEventListener('click', () => show(list.indexOf(index)));
-        strip.append(button);
+        button.addEventListener('click', () => show(index));
+        return button;
     });
+    let stripList = null;
 
-    function fillDetails(photo, index) {
-        shareLabel.textContent = 'Share';
-        metaEl.textContent = photo.date || '';
-        titleEl.textContent = photo.title;
-        specsEl.textContent = '';
-        const where = photo.place || LABELS[photo.group] || photo.group;
-        [['Location', where], ['Camera', photo.camera], ['Settings', photo.settings], ['Focal length', photo.focal], ['Photo by', photo.credit]]
+    // A mouse wheel turns the reel too
+    strip.addEventListener('wheel', (event) => {
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        event.preventDefault();
+        strip.scrollLeft += event.deltaY;
+    }, { passive: false });
+
+    // The title's font has no accented letters: "café" is set as CAFE rather than
+    // with one letter from another font
+    const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    function describe(photo, box) {
+        box.querySelector('.viewer-meta').textContent = photo.date || '';
+        const title = box.querySelector('.viewer-title');
+        title.textContent = plain(photo.title);
+        title.setAttribute('aria-label', photo.title);
+        const specs = box.querySelector('.viewer-specs');
+        specs.textContent = '';
+        [['Location', photo.place || photo.group], ['Camera', photo.camera], ['Settings', photo.settings], ['Focal length', photo.focal], ['Photo by', photo.credit]]
             .filter(([, value]) => value)
             .forEach(([label, value]) => {
                 const row = document.createElement('div');
@@ -364,133 +507,193 @@
                 dt.textContent = label;
                 dd.textContent = value;
                 row.append(dt, dd);
-                specsEl.append(row);
+                specs.append(row);
             });
+    }
+
+    // An unseen copy of the details, to know how tall a photo's will be before
+    // they're shown: the photo can then go straight to its place
+    const ghost = heading.cloneNode(true);
+    ghost.classList.add('viewer-ghost');
+    ghost.inert = true;
+    ghost.querySelector('.viewer-title').removeAttribute('id');
+    heading.after(ghost);
+    function detailsHeight(photo) {
+        ghost.style.width = heading.clientWidth + 'px';
+        describe(photo, ghost);
+        return ghost.getBoundingClientRect().height;
+    }
+
+    function fillDetails(photo, index) {
+        shareLabel.textContent = 'Share';
+        describe(photo, heading);
         countEl.textContent = `${list.indexOf(index) + 1} / ${list.length}`;
-        strip.querySelectorAll('button').forEach((b) => {
-            const i = Number(b.dataset.index);
-            b.hidden = !list.includes(i);
-            if (i === index) {
-                b.setAttribute('aria-current', 'true');
-                // Centre this thumbnail in the reel by scrolling the reel sideways only
-                // (scrollIntoView would also scroll the whole view down to the reel)
-                const left = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
-                strip.scrollTo({ left, behavior: viewerOpen ? 'smooth' : 'auto' });
-            } else {
-                b.removeAttribute('aria-current');
-            }
+        if (stripList !== list) {
+            stripList = list;
+            strip.replaceChildren(...list.map((i) => thumbs[i]));
+        }
+        thumbs.forEach((b, i) => {
+            if (i !== index) return b.removeAttribute('aria-current');
+            b.setAttribute('aria-current', 'true');
+            // Centre this thumbnail in the reel by scrolling the reel sideways only
+            // (scrollIntoView would also scroll the whole view down to the reel)
+            const left = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
+            strip.scrollTo({ left, behavior: viewer.classList.contains('is-open') ? 'smooth' : 'auto' });
         });
     }
 
-    // Where the large photo should sit, in page coordinates
-    function targetRect(photo) {
+    // Where a photo belongs when it's open, measured from the stage's corner
+    function restingPlace(photo) {
         if (phone.matches) {
-            // Sized so the whole photo and its title and details fit on one screen,
-            // the same for every photo; the reel waits just below
+            // Sized so the whole photo and its title and details fit on one screen;
+            // the reel waits just below
             const pad = 20, above = 64, gap = 20;
-            const details = heading.getBoundingClientRect().height;
-            const room = window.innerHeight - above - gap - details - 28;
+            const room = window.innerHeight - above - gap - detailsHeight(photo) - 28;
             const size = fit(photo, window.innerWidth - pad * 2, Math.max(room, window.innerHeight * 0.35));
-            stage.style.setProperty('--stage-height', above + size.height + gap + 'px');
-            const top = stage.getBoundingClientRect().top;
-            return { left: (window.innerWidth - size.width) / 2, top: top + above, ...size };
+            return { left: (window.innerWidth - size.width) / 2, top: above, ...size, stage: above + size.height + gap };
         }
         const box = stage.getBoundingClientRect();
         const pad = Math.max(32, box.width * 0.05);
         // On short screens (a phone on its side) the photo uses the full height
         const padY = window.innerHeight < 560 ? 12 : pad;
         const size = fit(photo, box.width - pad * 2, box.height - padY * 2);
-        return { left: box.left + (box.width - size.width) / 2, top: box.top + (box.height - size.height) / 2, ...size };
+        return { left: (box.width - size.width) / 2, top: (box.height - size.height) / 2, ...size };
     }
 
-    function placeImage(rect) {
-        const box = stage.getBoundingClientRect();
-        viewImg.style.left = rect.left - box.left + 'px';
-        viewImg.style.top = rect.top - box.top + 'px';
-        viewImg.style.width = rect.width + 'px';
-        viewImg.style.height = rect.height + 'px';
-        return rect;
+    function place(img, photo) {
+        const at = restingPlace(photo);
+        ['left', 'top', 'width', 'height'].forEach((side) => (img.style[side] = at[side] + 'px'));
+        return at;
     }
 
-    function flipFrom(from, to) {
-        const scale = from.width / to.width;
-        return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${scale})`;
+    const makeRoom = (at) => at.stage && stage.style.setProperty('--stage-height', at.stage + 'px');
+
+    // The transform that shows the open photo at a spot on the screen
+    function lookLike(spot) {
+        const box = stage.getBoundingClientRect(), style = viewImg.style;
+        return `translate(${spot.left - box.left - parseFloat(style.left)}px, ${spot.top - box.top - parseFloat(style.top)}px) scale(${spot.width / parseFloat(style.width)})`;
     }
 
-    function loadLarge(photo, index) {
-        const src = photo.large;
-        const large = new Image();
-        large.src = src;
-        large.decode().then(() => {
-            if (current === index && viewerOpen) viewImg.src = src;
-        }).catch(() => {});
-    }
+    // ---- movement: the photo itself moves, on the springs named in styles.css,
+    // and anything new it's asked to do starts from wherever it is at that moment
 
-    function onceTransitionEnds(el, callback, fallback) {
-        let done = false;
-        const finish = () => {
-            if (done) return;
-            done = true;
-            el.removeEventListener('transitionend', handler);
-            callback();
+    const MOVING = ['is-flying', 'is-landing', 'is-zoomed', 'is-unzooming'];
+    let land = null; // ends the movement that's going on, there and then
+
+    function move(how, change, done) {
+        viewImg.classList.remove(...MOVING);
+        viewImg.classList.add(how);
+        change();
+        const mine = land = () => {
+            if (land !== mine) return; // something newer took over
+            land = null;
+            clearTimeout(late);
+            viewImg.removeEventListener('transitionend', ended);
+            if (done) done();
         };
-        const handler = (event) => {
-            if (event.target === el && event.propertyName === 'transform') finish();
+        const ended = (event) => {
+            if (event.target === viewImg && event.propertyName === 'transform') mine();
         };
-        el.addEventListener('transitionend', handler);
-        setTimeout(finish, fallback);
+        viewImg.addEventListener('transitionend', ended);
+        const late = setTimeout(mine, 800);
     }
 
-    function open(tile) {
-        if (viewerOpen || busy) return;
-        busy = true;
+    // Stops the photo exactly where it is, however far it has moved or zoomed
+    function hold() {
+        const now = viewImg.getBoundingClientRect();
+        land = null;
+        zoomed = false;
+        viewer.classList.remove('is-zoomed-in');
+        viewImg.classList.remove(...MOVING);
+        viewImg.style.transition = 'none';
+        viewImg.style.transformOrigin = '';
+        viewImg.style.transform = lookLike(now);
+        viewImg.getBoundingClientRect();
+        viewImg.style.transition = '';
+    }
+
+    // Puts the photo in its place without any movement
+    function settle() {
+        land = null;
+        zoomed = false;
+        viewer.classList.remove('is-zoomed-in');
+        viewImg.classList.remove(...MOVING);
+        viewImg.style.transform = viewImg.style.transformOrigin = viewImg.style.filter = '';
+    }
+
+    // A photo still flying back to the wall lands at once (see also "wall" above)
+    function landNow() {
+        if (closing && land) land();
+    }
+
+    const lift = (tile) => tiles.forEach((t) => t.el.classList.toggle('is-lifted', t === tile));
+
+    function open(tile, { keyboard, reopened } = {}) {
+        landNow();
+        if (viewerOpen) return;
         viewerOpen = true;
-        sourceTile = tile;
-        current = Number(tile.dataset.index);
+        sourceCell = { col: tile.col, row: tile.row };
+        current = tile.index;
         const photo = photos[current];
-        const from = tile.querySelector('.tile-photo').getBoundingClientRect();
+        const from = tile.frame.getBoundingClientRect();
+        const inColour = !tile.colour.hidden && tile.colour.complete && tile.colour.naturalWidth > 0;
+        if (inColour) ready.add(photo.small);
 
-        viewImg.src = photo.src;
-        viewImg.alt = photo.title;
         viewer.hidden = false;
         viewer.scrollTop = 0;
         fillDetails(photo, current);
+        paint(photo);
         document.body.classList.add('is-viewing');
 
-        const to = placeImage(targetRect(photo));
-        viewImg.classList.remove('is-flying');
-        viewImg.style.transform = flipFrom(from, to);
+        settle();
+        makeRoom(place(viewImg, photo));
+        viewImg.style.transform = lookLike(from);
         // Starts as it looked on the wall (colour if hovered, b&w otherwise)
-        viewImg.style.filter = tile.matches(':hover') ? 'none' : 'grayscale(1)';
-        tile.classList.add('is-lifted');
+        viewImg.style.filter = inColour && tile.el.matches(':hover') ? 'none' : 'grayscale(1)';
+        lift(tile);
         viewImg.getBoundingClientRect(); // apply the starting position before animating
 
-        viewImg.classList.add('is-flying');
         viewer.classList.add('is-open');
-        viewImg.style.transform = 'none';
-        viewImg.style.filter = 'none';
-        onceTransitionEnds(viewImg, () => {
-            viewImg.classList.remove('is-flying');
-            busy = false;
-        }, 1000);
-        loadLarge(photo, current);
-        closeButton.focus({ preventScroll: true });
+        move('is-flying', () => {
+            viewImg.style.transform = 'none';
+            viewImg.style.filter = 'none';
+        }, () => {
+            settle();
+            // The sky is completely covered now, so it can rest
+            if (window.mirage) window.mirage.rest(true);
+        });
+        // Keyboard users start at the close button; anyone else gets no ring around it
+        (keyboard ? closeButton : viewer).focus({ preventScroll: true });
         // Visitor stats: which photos people open (nothing personal is recorded)
         if (window.goatcounter && window.goatcounter.count) {
             window.goatcounter.count({ path: 'photo/' + photo.id, title: photo.title, event: true });
         }
         // Opening a photo is a step in the browser's history, so the back button
         // (or swiping back on a phone) closes it instead of leaving the gallery
-        history.pushState({ photo: true }, '', location.pathname + '#photo-' + photo.id);
+        if (!reopened) history.pushState({ photo: true }, '', location.pathname + '#photo-' + photo.id);
     }
 
-    // Close buttons, Escape and clicking outside all go through history, so the
-    // extra step added on opening is used up and back works as expected afterwards
-    // (The close button, Escape and clicking outside always play the fly-back
-    // animation; the history step they use up is then ignored)
+    function onScreen(tile) {
+        const spot = tile.el.getBoundingClientRect();
+        return spot.right > 0 && spot.left < window.innerWidth && spot.bottom > 0 && spot.top < window.innerHeight;
+    }
+
+    // Opens a photo by its name in the address, from its place on the wall (which
+    // moves to show it, if it isn't on the screen)
+    function openPhoto(id, reopened) {
+        const index = photos.findIndex((p) => p.id === id);
+        if (!list.includes(index)) return;
+        let tile = tiles.find((t) => t.index === index && (isSet() || onScreen(t)));
+        if (!tile) tile = tileAt(bringTo(index, middleCell(), true));
+        open(tile, { reopened });
+    }
+
+    // The close button, Escape and clicking outside use up the history step that
+    // opening made, so back works as expected afterwards. They always play the
+    // fly-back animation; the history step's own event is then ignored.
     let ignoreNextPop = false;
     function requestClose() {
-        if (!viewerOpen || busy) return;
+        if (!viewerOpen) return;
         if (history.state && history.state.photo) {
             ignoreNextPop = true;
             history.back();
@@ -507,15 +710,14 @@
         if (x < 30 || x > window.innerWidth - 30) lastEdgeTouch = performance.now();
     }, { passive: true, capture: true });
 
-    window.addEventListener('popstate', function closeWhenReady() {
+    window.addEventListener('popstate', (event) => {
         if (ignoreNextPop) {
             ignoreNextPop = false;
             return;
         }
-        if (!viewerOpen) return;
-        if (performance.now() - lastEdgeTouch < 1500) return closeInstantly();
-        if (busy) setTimeout(closeWhenReady, 100); // still flying open: close once it lands
-        else close();
+        if (viewerOpen) close(performance.now() - lastEdgeTouch < 1500);
+        // The browser's forward button, back to a photo that was open
+        else if (event.state && event.state.photo) openPhoto(fromHash().photo, true);
     });
 
     // Going back shouldn't make the browser move anything by itself
@@ -526,111 +728,97 @@
 
     // The wall tile to fly back to: the one the photo came from. If you moved to
     // another photo while it was open, the wall (hidden behind the viewer) quietly
-    // shifts sideways so that same spot now holds the photo being closed.
+    // shifts so that same spot now holds the photo being closed.
     function returnTile() {
         if (isSet()) {
             const tile = tiles.find((t) => t.index === current);
-            return tile ? tile.el : null;
+            if (!tile) return null;
+            // Further down than the screen: scroll there first
+            const spot = tile.frame.getBoundingClientRect();
+            if (spot.top < belowPlaces() || spot.bottom > window.innerHeight) {
+                wall.scrollTop += spot.top + spot.height / 2 - window.innerHeight / 2;
+            }
+            return tile;
         }
-        if (!sourceTile) return null;
-        const shown = Number(sourceTile.dataset.index);
-        if (shown !== current) {
-            const rect = sourceTile.getBoundingClientRect();
-            offX -= mod(list.indexOf(current) - list.indexOf(shown), list.length) * cellW;
-            applyScroll();
-            render();
-            const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-            const tile = tiles.find((t) => {
-                const r = t.el.getBoundingClientRect();
-                return cx > r.left && cx < r.right && cy > r.top && cy < r.bottom;
-            });
-            return tile && tile.index === current ? tile.el : null;
-        }
-        return sourceTile;
+        render();
+        const from = tileAt(sourceCell);
+        const cell = from && onScreen(from) ? sourceCell : middleCell(); // (the window changed size meanwhile)
+        return tileAt(photoAt(cell.col, cell.row) === current ? cell : bringTo(current, cell)) || null;
     }
 
-    // On touch screens, going back (Safari's edge swipe) already animates the wall
-    // back into view from a snapshot, so the photo closes instantly to match it,
-    // leaving the wall exactly as it was
-    function closeInstantly() {
+    // At once: Safari's edge swipe already slides the wall back into view from a
+    // snapshot, so there the photo is simply gone, leaving the wall as it was
+    function close(atOnce) {
         if (!viewerOpen) return;
-        resetZoom(true);
-        document.body.classList.add('is-instant');
-        viewer.classList.remove('is-open');
-        document.body.classList.remove('is-viewing');
-        viewer.hidden = true;
-        viewImg.classList.remove('is-flying');
-        viewImg.style.transform = '';
-        viewImg.style.opacity = '';
-        viewImg.style.filter = '';
-        tiles.forEach((t) => t.el.classList.remove('is-lifted'));
+        if (swapping) arrive();
+        endSlide();
         viewerOpen = false;
-        busy = false;
-        requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('is-instant')));
-    }
-
-    function close() {
-        if (!viewerOpen || busy) return;
-        busy = true;
-        resetZoom(true);
+        closing = true;
+        if (window.mirage) window.mirage.rest(false);
+        hold();
         const tile = returnTile();
         const finish = () => {
+            closing = false;
             viewer.hidden = true;
-            viewImg.classList.remove('is-flying');
-            viewImg.style.transform = '';
+            settle();
             viewImg.style.opacity = '';
-            viewImg.style.filter = '';
-            tiles.forEach((t) => t.el.classList.remove('is-lifted'));
-            viewerOpen = false;
-            busy = false;
+            lift(null);
             // Return keyboard focus to the photo, without a visible ring for mouse users
-            if (tile) tile.focus({ preventScroll: true, focusVisible: closedByKeyboard });
+            if (tile && !atOnce) tile.el.focus({ preventScroll: true, focusVisible: closedByKeyboard });
             closedByKeyboard = false;
         };
 
+        document.body.classList.toggle('is-instant', !!atOnce);
         viewer.classList.remove('is-open');
         document.body.classList.remove('is-viewing');
-        if (!tile) {
-            viewImg.style.opacity = '0';
-            setTimeout(finish, 500);
+        if (atOnce) {
+            finish();
+            requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('is-instant')));
             return;
         }
-        tiles.forEach((t) => t.el.classList.toggle('is-lifted', t.el === tile));
-        const from = tile.querySelector('.tile-photo').getBoundingClientRect();
-        const to = viewImg.getBoundingClientRect();
-        // Fly from the current spot back into the wall
-        viewImg.classList.add('is-flying');
-        viewImg.style.transform = flipFrom(from, to);
-        viewImg.style.filter = 'grayscale(1)'; // lands back in b&w, like the wall
-        onceTransitionEnds(viewImg, finish, 1000);
+        lift(tile);
+        // From where it is now, back into the wall, in b&w like the wall
+        move('is-landing', () => {
+            if (tile) viewImg.style.transform = lookLike(tile.frame.getBoundingClientRect());
+            else viewImg.style.opacity = '0';
+            viewImg.style.filter = 'grayscale(1)';
+        }, finish);
     }
 
-    // Move to another photo inside the viewer
-    function show(position) {
-        const index = list[mod(position, list.length)];
-        if (!viewerOpen || busy || index === current) return;
-        resetZoom(true);
+    // Move to another photo inside the viewer. Pressing again before it's there
+    // counts too: what appears is the photo that was asked for last.
+    let swapping = null;
+    function show(index) {
+        if (!viewerOpen || index === current) return;
+        endSlide();
         current = index;
-        const photo = photos[index];
-        // Keep the address pointing at the photo on screen
-        if (history.state && history.state.photo) {
-            history.replaceState(history.state, '', location.pathname + '#photo-' + photo.id);
-        }
+        keepAddress();
+        fetchPhoto(photos[index].src);
+        if (swapping) return;
         viewImg.classList.add('is-swapping');
-        heading.classList.add('is-fading');
-        countEl.classList.add('is-fading');
-        setTimeout(() => {
-            fillDetails(photo, index);
-            viewImg.src = photo.src;
-            viewImg.alt = photo.title;
-            placeImage(targetRect(photo));
-            loadLarge(photo, index);
-            requestAnimationFrame(() => {
-                viewImg.classList.remove('is-swapping');
-                heading.classList.remove('is-fading');
-                countEl.classList.remove('is-fading');
-            });
-        }, 200);
+        fadeDetails(true);
+        swapping = setTimeout(arrive, 120);
+    }
+
+    function arrive() {
+        clearTimeout(swapping);
+        swapping = null;
+        const photo = photos[current];
+        settle();
+        paint(photo);
+        makeRoom(place(viewImg, photo));
+        fillDetails(photo, current);
+        viewImg.getBoundingClientRect();
+        viewImg.classList.remove('is-swapping');
+        fadeDetails(false);
+    }
+
+    const fadeDetails = (away) => [heading, countEl].forEach((el) => el.classList.toggle('is-fading', away));
+
+    // Keep the address pointing at the photo on screen
+    function keepAddress() {
+        if (!history.state || !history.state.photo) return;
+        history.replaceState(history.state, '', location.pathname + '#photo-' + photos[current].id);
     }
 
     // Zoom: click the photo to look closer; the view follows the mouse
@@ -648,33 +836,16 @@
         return `${Math.max(0, Math.min(100, x))}% ${Math.max(0, Math.min(100, y))}%`;
     }
 
-    function resetZoom(instant) {
-        if (!zoomed) return;
+    function zoomOut() {
         zoomed = false;
         viewer.classList.remove('is-zoomed-in');
-        viewImg.classList.remove('is-zoomed');
-        if (instant) {
-            viewImg.style.transition = 'none';
-            viewImg.style.transform = 'none';
-            viewImg.style.transformOrigin = '';
-            viewImg.getBoundingClientRect();
-            viewImg.style.transition = '';
-        } else {
-            viewImg.classList.add('is-unzooming');
-            viewImg.style.transform = 'none';
-            onceTransitionEnds(viewImg, () => {
-                viewImg.classList.remove('is-unzooming');
-                viewImg.style.transformOrigin = '';
-            }, 700);
-        }
+        move('is-unzooming', () => (viewImg.style.transform = 'none'), settle);
     }
 
     viewImg.addEventListener('click', (event) => {
-        if (busy || phone.matches) return;
-        if (zoomed) {
-            resetZoom(false);
-            return;
-        }
+        if (!viewerOpen || phone.matches) return;
+        if (zoomed) return zoomOut();
+        if (land) land(); // still on its way: it's there now
         zoomed = true;
         viewer.classList.add('is-zoomed-in');
         // Set the zoom point first, so it doesn't slide in from the corner
@@ -684,34 +855,125 @@
         viewImg.style.transform = `scale(${ZOOM})`;
     });
 
-    // Phones: swipe the large photo left or right for the next or previous one
-    let swipeX = null, swipeY = 0;
-    stage.addEventListener('touchstart', (event) => {
-        if (event.touches.length !== 1) return;
+    // Touch: the photo follows the finger sideways (also from the details beside or
+    // below it), with the next one right behind it; let go, it goes on or springs back
+    const peek = document.createElement('img');
+    peek.className = 'viewer-img viewer-peek';
+    peek.alt = '';
+    peek.hidden = true;
+    stage.append(peek);
+
+    let swipe = null;    // the finger on the photo
+    let endSlide = () => {}; // puts a photo that's sliding by itself in its place, at once
+    // Zoomed in with two fingers: one finger then looks around instead of swiping
+    const pinched = () => !!window.visualViewport && window.visualViewport.scale > 1.01;
+
+    // Shows the open photo this far to the side, and its neighbour next to it
+    function slideTo(x, side) {
+        const photo = photos[beside(side)];
+        if (peek.hidden || peek.dataset.id !== photo.id) {
+            peek.dataset.id = photo.id;
+            peek.src = bestCopy(photo);
+            place(peek, photo);
+            peek.hidden = false;
+            fetchPhoto(photo.src).then(() => {
+                if (!peek.hidden && peek.dataset.id === photo.id && ready.has(photo.src)) peek.src = photo.src;
+            });
+        }
+        viewImg.style.transform = `translateX(${x}px)`;
+        peek.style.transform = `translateX(${x + side * window.innerWidth}px)`;
+    }
+
+    viewer.addEventListener('touchstart', (event) => {
+        const { clientX: x, clientY: y } = event.touches[0];
         // Swipes from the screen's edges belong to Safari (back / forward)
-        const x = event.touches[0].clientX;
-        if (x < 30 || x > window.innerWidth - 30) {
-            swipeX = null;
-            return;
-        }
-        swipeX = event.touches[0].clientX;
-        swipeY = event.touches[0].clientY;
+        const edge = x < 30 || x > window.innerWidth - 30;
+        if (swipe && swipe.side) letGo(false); // a second finger
+        swipe = null;
+        const reel = strip.contains(event.target); // that has a sideways swipe of its own
+        if (event.touches.length !== 1 || edge || reel || pinched() || !viewerOpen || list.length < 2) return;
+        endSlide();
+        if (land) land();
+        swipe = { x, y, dx: 0, side: 0, speed: 0, at: performance.now() };
     }, { passive: true });
-    stage.addEventListener('touchend', (event) => {
-        if (swipeX === null) return;
-        const dx = event.changedTouches[0].clientX - swipeX;
-        const dy = event.changedTouches[0].clientY - swipeY;
-        swipeX = null;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            show(list.indexOf(current) + (dx < 0 ? 1 : -1));
+
+    viewer.addEventListener('touchmove', (event) => {
+        if (!swipe) return;
+        const { clientX: x, clientY: y } = event.touches[0];
+        if (!swipe.side) {
+            const across = Math.abs(x - swipe.x), down = Math.abs(y - swipe.y);
+            if (Math.max(across, down) < 8) return;
+            if (down >= across) return void (swipe = null); // up and down scrolls to the details
+            swipe.x += Math.sign(x - swipe.x) * 8; // so the photo doesn't start with a jump
         }
-    }, { passive: true });
+        // Sideways is ours. (Said here rather than with "touch-action: pan-y": with
+        // that, Chrome loses the next tap after a few swipes.)
+        if (event.cancelable) event.preventDefault();
+        const dx = x - swipe.x, now = performance.now();
+        swipe.speed = swipe.speed * 0.4 + (dx - swipe.dx) / Math.max(1, now - swipe.at) * 0.6;
+        swipe.at = now;
+        swipe.dx = dx;
+        swipe.side = dx > 0 ? -1 : 1;
+        slideTo(dx, swipe.side);
+    }, { passive: false });
+
+    ['touchend', 'touchcancel'].forEach((type) => viewer.addEventListener(type, () => {
+        if (!swipe) return;
+        const { side, dx, speed, at } = swipe;
+        const quick = performance.now() - at < 80 && Math.abs(speed) > 0.3 && Math.sign(speed) === Math.sign(dx);
+        if (side) letGo(type === 'touchend' && (quick || Math.abs(dx) > window.innerWidth * 0.3));
+        swipe = null;
+    }, { passive: true }));
+
+    function letGo(onward) {
+        const { side } = swipe;
+        const photo = photos[onward ? beside(side) : current];
+        stage.classList.add('is-sliding');
+        slideTo(onward ? -side * window.innerWidth : 0, side);
+        let details = null;
+        const showDetails = () => {
+            clearTimeout(details);
+            details = null;
+            makeRoom(restingPlace(photo));
+            fillDetails(photo, current);
+            fadeDetails(false);
+        };
+        if (onward) {
+            current = beside(side);
+            keepAddress();
+            fadeDetails(true);
+            details = setTimeout(showDetails, 120);
+        }
+        const mine = endSlide = () => {
+            if (endSlide !== mine) return;
+            endSlide = () => {};
+            clearTimeout(late);
+            viewImg.removeEventListener('transitionend', mine);
+            stage.classList.remove('is-sliding');
+            viewImg.style.transform = '';
+            if (!onward) return void (peek.hidden = true);
+            if (details) showDetails();
+            // The open photo takes its neighbour's place, which goes once it's there
+            place(viewImg, photo);
+            paint(photo);
+            viewImg.decode().catch(() => {}).then(() => {
+                if (endSlide !== mine && peek.dataset.id === photo.id && photos[current] === photo) peek.hidden = true;
+            });
+        };
+        viewImg.addEventListener('transitionend', mine);
+        const late = setTimeout(mine, 600);
+    }
 
     stage.addEventListener('mousemove', (event) => {
         if (zoomed) viewImg.style.transformOrigin = zoomOrigin(event);
     });
 
     closeButton.addEventListener('click', requestClose);
+
+    // With a mouse: the arrows beside the count
+    viewer.querySelectorAll('.viewer-step').forEach((button) => {
+        button.addEventListener('click', () => show(beside(Number(button.dataset.step))));
+    });
 
     // Clicking or tapping the empty space around the photo closes it, like the
     // back button (a swipe isn't a tap, so swiping between photos is unaffected)
@@ -725,8 +987,8 @@
             closedByKeyboard = true;
             requestClose();
         }
-        else if (event.key === 'ArrowRight') show(list.indexOf(current) + 1);
-        else if (event.key === 'ArrowLeft') show(list.indexOf(current) - 1);
+        else if (event.key === 'ArrowRight') show(beside(1));
+        else if (event.key === 'ArrowLeft') show(beside(-1));
     });
 
     // Keep keyboard focus inside the open photo
@@ -745,15 +1007,17 @@
     });
 
     window.addEventListener('resize', () => {
+        landNow();
         measure();
         buildTiles();
         if (isSet()) wall.scrollTo(0, 0);
         else applyScroll();
         render();
         wall.classList.add('is-in');
-        if (viewerOpen && !busy) {
-            resetZoom(true);
-            placeImage(targetRect(photos[current]));
+        if (viewerOpen) {
+            endSlide();
+            settle();
+            makeRoom(place(viewImg, photos[current]));
         }
     });
 
@@ -787,9 +1051,9 @@
         photos.map((_, i) => i).filter((i) => photos[i].group === name)));
 
     function markPlace() {
-        placesLabel.textContent = group === 'all' ? 'Everywhere' : group;
-        menu.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.group === group)));
-        hint.textContent = isSet() ? '' : 'drag to explore';
+        placesLabel.textContent = chosen === 'all' ? 'Everywhere' : chosen;
+        menu.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.group === chosen)));
+        hint.textContent = chosen === 'all' ? 'drag to explore' : '';
     }
 
     function openMenu() {
@@ -797,8 +1061,8 @@
         scrim.hidden = false;
         placesButton.setAttribute('aria-expanded', 'true');
         requestAnimationFrame(() => document.body.classList.add('is-choosing'));
-        const chosen = menu.querySelector('[aria-checked="true"]');
-        if (chosen) chosen.focus({ preventScroll: true });
+        const now = menu.querySelector('[aria-checked="true"]');
+        if (now) now.focus({ preventScroll: true });
     }
 
     function closeMenu() {
@@ -810,7 +1074,7 @@
                 menu.hidden = true;
                 scrim.hidden = true;
             }
-        }, 300);
+        }, 200);
     }
 
     placesButton.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
@@ -823,11 +1087,18 @@
             closeMenu();
             placesButton.focus();
         }
+        // Up and down go through the list
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        if (step && !menu.hidden) {
+            event.preventDefault();
+            const rows = [...menu.children];
+            rows[mod(rows.indexOf(document.activeElement) + step, rows.length)].focus();
+        }
     });
 
     // Set the place without animating (on load), or with the fade (on choosing)
     function applyGroup(name) {
-        group = groupNames.includes(name) ? name : 'all';
+        group = chosen = groupNames.includes(name) ? name : 'all';
         list = photosFor(group);
         velX = velY = 0;
         offX = isSet() ? 0 : (window.innerWidth % cellW) / 2;
@@ -840,33 +1111,38 @@
         markPlace();
     }
 
+    // Picking another place while the wall is still fading counts too: what
+    // appears is the place that was picked last
     let switching = false;
     function choose(name) {
-        if (name === group || switching || viewerOpen) return;
-        switching = true;
-        group = name; // so the label and link update straight away
+        if (name === chosen || viewerOpen) return;
+        chosen = name; // so the label and link update straight away
         markPlace();
         setHash();
+        velX = velY = 0;
+        if (switching) return;
+        switching = true;
+        landNow();
         wall.classList.add('is-switching');
         setTimeout(() => {
-            applyGroup(name);
+            applyGroup(chosen);
             requestAnimationFrame(() => {
                 wall.classList.remove('is-switching');
                 switching = false;
             });
-        }, 350);
+        }, 200);
     }
 
     // Links: gallery#japan, or plain gallery for everything
     function setHash() {
-        const hash = group === 'all' ? '' : '#' + slug(group);
+        const hash = chosen === 'all' ? '' : '#' + slug(chosen);
         history.replaceState(history.state, '', location.pathname + hash);
     }
 
     function fromHash() {
         const wanted = decodeURIComponent(location.hash.slice(1));
-        if (wanted.startsWith('photo-')) return { view: 'gallery', group: 'all', photo: wanted.slice(6) };
-        return { view: 'gallery', group: groupNames.find((name) => slug(name) === wanted) || 'all' };
+        if (wanted.startsWith('photo-')) return { group: 'all', photo: wanted.slice(6) };
+        return { group: groupNames.find((name) => slug(name) === wanted) || 'all' };
     }
 
     window.addEventListener('hashchange', () => {
@@ -912,53 +1188,35 @@
 
     // ----------------------------------------------------------------- start
 
-    // The wall shows colour photos in black and white. Rather than storing a second
-    // b&w file for each, make the grey version here, once, while the page loads.
-    function greyscale(photo) {
-        const img = new Image();
-        img.src = photo.src;
-        return img.decode().then(() => {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            ctx.drawImage(img, 0, 0);
-            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const d = pixels.data;
-            for (let i = 0; i < d.length; i += 4) {
-                const y = d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722;
-                d[i] = d[i + 1] = d[i + 2] = y;
-            }
-            ctx.putImageData(pixels, 0, 0);
-            return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-        }).then((blob) => {
-            if (blob) photo.wall = URL.createObjectURL(blob);
-        }).catch(() => {});
-    }
-
     const initial = fromHash();
-    group = initial.group;
+    group = chosen = initial.group;
     list = photosFor(group);
     measure();
+    if (!isSet()) list = randomOrder = spreadOut(randomOrder);
     // Start with a photo-filled view centred on the screen
     offX = isSet() ? 0 : (window.innerWidth % cellW) / 2;
     offY = isSet() ? 0 : startY();
     buildTiles();
     if (isSet()) wall.scrollTo(0, 0);
     else applyScroll();
+    render();
     markPlace();
 
-    // Arriving: keep showing only the moving sky until every photo on the wall is
+    // A shared photo link (gallery#photo-family-mart): the wall arrives with that
+    // photo in the middle, and then it opens
+    const linked = photos.findIndex((p) => p.id === initial.photo);
+    if (initial.photo) history.replaceState(null, '', location.pathname); // so back returns to the wall
+    if (linked >= 0) {
+        bringTo(linked, middleCell(), true);
+        fetchPhoto(photos[linked].src);
+    }
+
+    // Arriving: keep showing only the moving sky until every photo on the screen is
     // ready, then fade the whole wall in as one (a single cheap fade, rather than
-    // dozens of photos animating while they load).
-    const prepared = Promise.all(photos.filter((photo) => photo.colour).map(greyscale)).then(() => {
-        render();
-        return Promise.all(tiles.flatMap((tile) => [tile.img, tile.colour])
-            .filter((img) => img.getAttribute('src'))
-            .map((img) => img.decode().catch(() => {})));
-    });
-    const atLeast = new Promise((resolve) => setTimeout(resolve, 300));
-    const atMost = new Promise((resolve) => setTimeout(resolve, 8000));
+    // dozens of photos animating while they load). The others follow by themselves.
+    const prepared = Promise.all(tiles.filter(onScreen).map((tile) => tile.img.decode().catch(() => {})));
+    const atLeast = new Promise((resolve) => setTimeout(resolve, 150));
+    const atMost = new Promise((resolve) => setTimeout(resolve, 4000));
     Promise.race([Promise.all([prepared, atLeast]), atMost]).then(() => {
         dirty = true;
         requestAnimationFrame(frame);
@@ -967,33 +1225,19 @@
             document.body.classList.add('is-arrived');
             // After the slow arrival fade, switch to the quick timing used when
             // photos open and close
-            setTimeout(() => document.body.classList.add('is-settled'), 1500);
-            if (!openFromLink()) showTouchHint();
+            setTimeout(() => document.body.classList.add('is-settled'), 900);
+            if (linked >= 0) setTimeout(() => openPhoto(photos[linked].id), 400);
+            else showTouchHint();
         });
+        // The rest of the wall, quietly, so there's never a gap however fast it's moved
+        if (!navigator.connection || !navigator.connection.saveData) {
+            photos.forEach((photo) => {
+                const img = new Image();
+                img.fetchPriority = 'low';
+                img.src = photo.wall;
+            });
+        }
     });
-
-    // A shared photo link (gallery#photo-family-mart): open that photo once the
-    // wall has arrived, from the nearest tile showing it
-    function openFromLink() {
-        const wanted = initial.photo;
-        const index = photos.findIndex((p) => p.id === wanted);
-        if (index < 0) return false;
-        history.replaceState(null, '', location.pathname); // so back returns to the wall
-        const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-        let best = null, bestDist = Infinity;
-        tiles.forEach((tile) => {
-            if (tile.index !== index) return;
-            const r = tile.frame.getBoundingClientRect();
-            const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
-            if (d < bestDist) {
-                bestDist = d;
-                best = tile.el;
-            }
-        });
-        if (!best) return false;
-        setTimeout(() => open(best), 500);
-        return true;
-    }
 
     // ------------------------------------------------------------------ share
 

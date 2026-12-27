@@ -23,6 +23,37 @@
         transparent 88%);
     --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    /* Everything that moves uses one of three springs: quick at the start, then
+       settling into its place. Browsers that don't know springs get a plain curve.
+         big    a photo opens                              0.35 s to the eye
+         fold   it goes back, or slides to the next one    0.25 s
+         touch  a button gives way, a menu comes out       0.15 s, a bit past its place
+       What only changes colour, or comes and goes in its place, fades. */
+    --big: cubic-bezier(0.22, 0.8, 0.2, 1);
+    --big-time: 0.492s;
+    --fold: cubic-bezier(0.22, 0.8, 0.2, 1);
+    --fold-time: 0.36s;
+    --touch: cubic-bezier(0.3, 1.3, 0.5, 1);
+    --touch-time: 0.36s;
+    --fade: 0.2s;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+    :root {
+        --big: linear(0, 0.018, 0.063, 0.127, 0.203, 0.284, 0.366, 0.447, 0.524, 0.595, 0.661, 0.719, 0.771, 0.815, 0.854, 0.887, 0.914, 0.937, 0.956, 0.97, 0.982, 0.991, 0.998, 1.003, 1.007, 1.009, 1.01, 1.011, 1.011, 1.011, 1.01, 1.009, 1.009, 1.008, 1.007, 1.006, 1.005, 1.004, 1.004, 1.003, 1.002, 1);
+        --fold: linear(0, 0.025, 0.085, 0.166, 0.255, 0.346, 0.434, 0.516, 0.59, 0.656, 0.713, 0.763, 0.805, 0.841, 0.871, 0.896, 0.917, 0.934, 0.947, 0.959, 0.967, 0.975, 0.98, 0.985, 0.988, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+        --touch: linear(0, 0.042, 0.144, 0.277, 0.419, 0.557, 0.68, 0.785, 0.87, 0.934, 0.981, 1.013, 1.033, 1.043, 1.046, 1.044, 1.04, 1.034, 1.027, 1.021, 1.015, 1.01, 1.006, 1.003, 1.001, 1, 0.999, 0.998, 0.998, 0.998, 1);
+    }
+}
+
+/* A phone or tablet set to less movement: things are simply there, and only fade */
+@media (prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse) {
+    :root {
+        --big-time: 0.01s;
+        --fold-time: 0.01s;
+        --touch-time: 0.01s;
+    }
 }
 
 /* Night in the desert */
@@ -425,8 +456,8 @@ html.has-still body {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
     right: max(24px, env(safe-area-inset-right, 0px));
     margin: 0;
-    color: color-mix(in srgb, var(--ink) 45%, transparent);
-    font: 11px/1.6 var(--sans);
+    color: color-mix(in srgb, var(--ink) 62%, transparent);
+    font: 12px/1.6 var(--sans);
     letter-spacing: 0.04em;
     white-space: nowrap;
     pointer-events: none;
@@ -476,7 +507,7 @@ html.has-still body {
 /* Leaving through "enter": the title slowly dissolves into the sky while the
    ribbon blooms outward; the button and toggle fade a little sooner */
 .is-leaving .title {
-    animation: dissolve 1.4s var(--ease) forwards;
+    animation: dissolve 1s var(--ease) forwards;
     pointer-events: none;
 }
 

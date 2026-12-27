@@ -228,21 +228,44 @@
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    // The sky rests while it can't be seen (an open photo covers it), and stands
+    // still on phones and tablets that are set to less movement
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse)').matches;
+    let resting = false, running = false;
     function loop(now) {
+        running = false;
+        if (resting) return;
         draw(now);
+        if (!calm || bloomTween) run();
+    }
+
+    function run() {
+        if (running) return;
+        running = true;
         requestAnimationFrame(loop);
     }
+
+    // Standing still, it only has to be drawn again when the window changes
+    if (calm) window.addEventListener('resize', run);
 
     // Used by the enter button: bloom the ribbon out (or back), then resolve.
     window.mirage = {
         bloomTo(to, duration) {
             return new Promise((done) => {
                 bloomTween = { from: bloom, to, duration, start: performance.now(), done };
+                run();
             });
+        },
+        rest(still) {
+            resting = still;
+            if (still) return;
+            last = null; // carry on from where it stood, without a jump
+            run();
         },
         reset() {
             bloomTween = null;
             bloom = title ? 0 : 1;
+            run();
         },
         handoff() {
             // Remember where the ribbon is in its motion, plus a small snapshot of
@@ -279,6 +302,5 @@
     draw(performance.now());
     if (continuing) canvas.classList.add('is-continuing');
     requestAnimationFrame(() => canvas.classList.add('is-ready'));
-    requestAnimationFrame(loop);
-    console.info('mirage: animating');
+    run();
 })();

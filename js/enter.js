@@ -8,7 +8,7 @@
     const live = location.hostname.endsWith('atthemirage.com');
     if (!live) link.setAttribute('href', 'gallery.html');
 
-    const DURATION = 1400; // matches the dissolve animation in styles.css
+    const DURATION = 1000; // matches the dissolve animation in styles.css
     // The version tag added when the site is published (see site.yml), so the
     // gallery's files are fetched ahead of time under the same name the gallery uses
     const script = document.currentScript;
@@ -26,21 +26,20 @@
         });
     });
 
-    // As soon as the splash page has loaded, fetch everything the gallery needs
-    // (its page, styles, code and every wall photo) so it opens from the cache.
+    // As soon as the splash page has loaded, quietly fetch what the gallery needs
+    // (its page, styles, code and the wall's tiny photos) so it opens from the cache.
     window.addEventListener('load', () => {
-        const files = [link.getAttribute('href'), 'css/gallery.css' + version, 'js/gallery.js' + version]
-            .concat((window.PHOTOS || []).map((photo) => photo.src));
-        files.forEach((href) => {
+        if (navigator.connection && navigator.connection.saveData) return;
+        [link.getAttribute('href'), 'css/gallery.css' + version, 'js/gallery.js' + version].forEach((href) => {
             const link = document.createElement('link');
             link.rel = 'prefetch';
             link.href = href;
             document.head.append(link);
         });
-        // Also decode the photos now, which warms the browser's image cache further.
         (window.PHOTOS || []).forEach((photo) => {
             const img = new Image();
-            img.src = photo.src;
+            img.fetchPriority = 'low';
+            img.src = photo.wall;
         });
     });
 

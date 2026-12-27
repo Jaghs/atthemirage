@@ -44,6 +44,7 @@
             gy = y;
         }
         show(true);
+        wake();
         const target = event.target instanceof Element ? event.target : null;
         const over = !!(target && target.closest(CLICKABLE));
         const body = document.body.classList;
@@ -57,6 +58,13 @@
     document.addEventListener('mouseleave', () => show(false));
     window.addEventListener('blur', () => show(false));
 
+    let awake = false;
+    function wake() {
+        if (awake) return;
+        awake = true;
+        requestAnimationFrame(frame);
+    }
+
     function frame() {
         // The glow trails behind the point, easing towards it (a shorter
         // trail for people who've asked their computer for less motion)
@@ -66,7 +74,7 @@
         dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         hand.style.transform = `translate3d(${x}px, ${y}px, 0)`;
         glow.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
-        requestAnimationFrame(frame);
+        awake = Math.abs(x - gx) + Math.abs(y - gy) > 0.1; // caught up: rest until the mouse moves
+        if (awake) requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
 })();

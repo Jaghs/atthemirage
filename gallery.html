@@ -95,7 +95,7 @@
 
     <!-- One photo, opened: large on the left, details on the right
          (on phones: photo on top, scroll down for details) -->
-    <div class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+    <div class="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" tabindex="-1" hidden>
         <div class="viewer-stage">
             <img class="viewer-img" alt="">
         </div>
@@ -114,7 +114,16 @@
                 </button>
             </div>
             <div class="viewer-foot">
-                <p class="viewer-count"></p>
+                <div class="viewer-steps">
+                    <p class="viewer-count"></p>
+                    <!-- With a mouse; on touch screens you swipe the photo -->
+                    <button class="viewer-step" type="button" data-step="-1" aria-label="Previous photo">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>
+                    </button>
+                    <button class="viewer-step" type="button" data-step="1" aria-label="Next photo">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" /></svg>
+                    </button>
+                </div>
                 <div class="viewer-strip"></div>
             </div>
         </aside>

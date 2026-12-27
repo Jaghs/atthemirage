@@ -7,9 +7,10 @@ Put full-size photos straight into images/, named like:
     Road.jpg                    -> no tab; it only appears under "All"
 
 The tab is whatever comes after the last comma in the brackets. For each photo
-this makes two web-sized WebP copies in images/gallery/ (with all hidden data, GPS
-included, removed) and rewrites js/photos.js with the titles, tabs, dates and
-camera settings. GitHub runs it on every push (see .github/workflows/site.yml);
+this makes web-sized WebP copies in images/gallery/ (with all hidden data, GPS
+included, removed): a tiny black-and-white and a tiny colour one for the wall, and
+two bigger ones for an opened photo. It also rewrites js/photos.js with the titles,
+tabs, dates and camera settings. GitHub runs it on every push (see .github/workflows/site.yml);
 the originals themselves are never published to the website.
 
 Run it yourself with:  python tools/build_gallery.py   (needs: pip install pillow)
@@ -33,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, 'images')
 OUT = os.path.join(SOURCE, 'gallery')
 DATA = os.path.join(ROOT, 'js', 'photos.js')
+WALL = 480  # the longest side of the wall's tiny copies
 TYPES = ('.jpg', '.jpeg', '.png', '.heic', '.webp')
 TAGS = {v: k for k, v in ExifTags.TAGS.items()}
 MONTHS = 'January February March April May June July August September October November December'.split()
@@ -226,9 +228,14 @@ def main():
         image = ImageOps.exif_transpose(original).convert('RGB')
         width, height = save(image, os.path.join(OUT, f'{slug}-900.webp'), 1200)
         save(image, os.path.join(OUT, f'{slug}-1800.webp'), 2000)
+        # Tiny copies for the wall, where a photo is at most 235 pixels tall (twice
+        # that on a sharp screen): black and white, and colour for when it's hovered
+        save(image.convert('L'), os.path.join(OUT, f'{slug}-wall.webp'), WALL)
+        save(image, os.path.join(OUT, f'{slug}-small.webp'), WALL)
         # A JPEG for link previews (not every app shows WebP in previews)
         save_jpeg(image, os.path.join(OUT, f'{slug}-share.jpg'), 1200)
-        made.update({f'{slug}-900.webp', f'{slug}-1800.webp', f'{slug}-share.jpg'})
+        made.update({f'{slug}-900.webp', f'{slug}-1800.webp', f'{slug}-share.jpg',
+                     f'{slug}-wall.webp', f'{slug}-small.webp'})
         entry = {'id': slug, 'title': title}
         if group:
             entry['group'] = group
@@ -241,7 +248,8 @@ def main():
                     entry[key] = value
                 else:
                     entry.pop(key, None)
-        entry.update({'src': f'images/gallery/{slug}-900.webp', 'large': f'images/gallery/{slug}-1800.webp',
+        entry.update({'wall': f'images/gallery/{slug}-wall.webp', 'small': f'images/gallery/{slug}-small.webp',
+                      'src': f'images/gallery/{slug}-900.webp', 'large': f'images/gallery/{slug}-1800.webp',
                       'width': width, 'height': height})
         if is_colour(image):
             entry['colour'] = True
