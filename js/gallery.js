@@ -76,8 +76,6 @@
     // The sky takes the colours of the place, or of the photo that's open
     function setSky(colours) {
         if (window.mirage) window.mirage.paint(colours);
-        const bright = [1, 3, 5].map((at) => parseInt(colours[2].slice(at, at + 2), 16));
-        document.documentElement.style.setProperty('--glow', bright.join(', '));
     }
     const placeSky = (name) => window.SKIES[name] || window.SKIES.dusk;
 

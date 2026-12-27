@@ -29,6 +29,7 @@
         uniform vec3 top, upper, lower, base; // the ribbon's colours, from top to bottom
         uniform float bloom;  // 0 = a tight band behind the title, 1 = filling the screen
         uniform float anchor; // height of the title's centre (0 = bottom, 1 = top)
+        uniform vec4 sun;     // the way in: its centre and radius in pixels, and how far it's open
 
         float hash(vec2 p) {
             p = fract(p * vec2(123.34, 456.21));
@@ -43,14 +44,6 @@
             return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
         }
 
-        float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-
         void main() {
             vec2 uv = gl_FragCoord.xy / resolution;
             float aspect = resolution.x / resolution.y;
@@ -59,8 +52,12 @@
 
             // The ribbon behaves like silk in a breeze: waves roll along its
             // length while its thickness swells and pinches independently.
-            // At rest it lies close behind the title; on "enter" it blooms outward.
-            float b = bloom * bloom * (3.0 - 2.0 * bloom);
+            // At rest it lies close behind the title; in the gallery it's all over. Inside
+            // the sun, as that opens, it's already the gallery's sky.
+            float away = length(gl_FragCoord.xy - sun.xy);
+            float disc = sun.z > 0.0 ? 1.0 - smoothstep(sun.z - 1.2, sun.z + 1.2, away) : 0.0;
+            float out_ = mix(bloom, 1.0, disc * sun.w);
+            float b = out_ * out_ * (3.0 - 2.0 * out_);
             float x = uv.x;
             float waves = mix(0.5, 1.0, b);
             float centre = mix(anchor, 0.48, b) + mix(0.14, 0.40, b) * (x - 0.5) / portrait
@@ -98,6 +95,24 @@
             float edge = exp(-u * u * (0.6 + 0.4 * u * u));
 
             vec3 c = colour * edge * 0.95; // over true black, for OLED screens
+
+            // The sun: bright at the top, and from its middle down it breaks up into
+            // slits of haze like the title, each gap a little wider than the last. The
+            // slits sink slowly, as if it's setting. Opening, it turns into the sky.
+            if (sun.z > 0.0) {
+                float q = clamp(0.5 - (gl_FragCoord.y - sun.y) / (2.0 * sun.z), 0.0, 1.0);
+                float s = clamp((q - 0.40) / 0.60, 0.0, 1.0);
+                float soft = 0.02 + 4.5 / sun.z;
+                float gap = s * 0.66;
+                float slits = s > 0.0 ? smoothstep(gap - soft, gap + soft, fract(s * 5.0 - t * 0.10)) : 1.0;
+                vec3 light = mix(min(lower * 1.15 + vec3(0.10, 0.12, 0.08), 1.0), base * 1.05, ease(0.0, 1.0, q));
+                float shut = 1.0 - sun.w;
+                c += light * exp(-max(0.0, away - sun.z) / (sun.z * 0.55)) * 0.34 * (1.0 - disc) * shut;
+                c = mix(c, light, disc * slits * shut);
+                // Its edge glows while it opens
+                c += light * (exp(-abs(away - sun.z) / 26.0) * 2.4 * shut + exp(-abs(away - sun.z) / 44.0) * 0.55) * sun.w;
+                edge = max(edge, disc * shut);
+            }
 
             // Fine, subtle grain, mostly within the ribbon (fixed to the pixel grid so
             // it doesn't flicker). The empty sky gets none, so it stays pure black.
@@ -146,6 +161,7 @@
     const uTime = gl.getUniformLocation(program, 'time');
     const uBloom = gl.getUniformLocation(program, 'bloom');
     const uAnchor = gl.getUniformLocation(program, 'anchor');
+    const uSun = gl.getUniformLocation(program, 'sun');
     const uColours = ['top', 'upper', 'lower', 'base'].map((name) => gl.getUniformLocation(program, name));
 
     // The sky's colours: it drifts from the ones it has to the ones it's given
@@ -172,8 +188,7 @@
     // Pages without a title (the gallery) start fully bloomed. Arriving from the
     // splash page, pick up the ribbon exactly where it was so the motion carries on.
     const title = document.querySelector('.title');
-    let bloom = title ? 0 : 1;
-    let bloomTween = null;
+    const bloom = title ? 0 : 1;
     let time = 20; // start mid-drift rather than at t = 0
     let continuing = false;
     try {
@@ -193,6 +208,28 @@
         return 1 - (rect.top + rect.height / 2) / window.innerHeight;
     }
 
+    // The sun on the entry page stands where its link is. It swells a little when
+    // it's pointed at, gives way when it's pressed, and then opens until it fills
+    // the screen, however big that is.
+    const place = document.querySelector('.sun');
+    let size = 1, sizeGoal = 1, opening = null;
+    function sunNow(now, dt) {
+        if (!place) return [0, 0, 0, 0];
+        const rect = place.getBoundingClientRect(), dense = canvas.width / canvas.clientWidth;
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        size += (sizeGoal - size) * (1 - Math.exp(-dt * 14));
+        let r = rect.width / 2 * size, open = 0;
+        if (opening) {
+            const p = Math.min(1, (now - opening.start) / opening.duration);
+            const far = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 300;
+            r *= Math.pow(far / r, easeInOut(p)); // evenly to the eye, like coming closer
+            open = Math.min(1, Math.max(0, (p - 0.12) / 0.5));
+            open = open * open * (3 - 2 * open);
+            if (p === 1) opening.done();
+        }
+        return [x * dense, canvas.height - y * dense, r * dense, open];
+    }
+
     function easeInOut(p) {
         return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
     }
@@ -203,19 +240,12 @@
         last = now;
         const near = 1 - Math.exp(-dt * 4);
         if (colours !== wanted) colours = colours.map((c, i) => c.map((v, k) => v + (wanted[i][k] - v) * near));
-        if (bloomTween) {
-            const p = Math.min(1, (now - bloomTween.start) / bloomTween.duration);
-            bloom = bloomTween.from + (bloomTween.to - bloomTween.from) * easeInOut(p);
-            if (p === 1) {
-                bloomTween.done();
-                bloomTween = null;
-            }
-        }
         resize();
         gl.uniform1f(uTime, time);
         uColours.forEach((place, i) => gl.uniform3fv(place, colours[i]));
         gl.uniform1f(uBloom, bloom);
         gl.uniform1f(uAnchor, anchorHeight());
+        gl.uniform4fv(uSun, sunNow(now, dt));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
@@ -226,7 +256,7 @@
     function loop(now) {
         running = false;
         draw(now);
-        if (!calm || bloomTween) run();
+        if (!calm || opening) run();
     }
 
     function run() {
@@ -245,16 +275,21 @@
             if (calm) colours = wanted;
             run();
         },
-        // Used on the way into the gallery: bloom the ribbon out, then resolve
-        bloomTo(to, duration) {
+        // The sun: how big it is (1 = at rest), and opening it, on the way in
+        swell(to) {
+            sizeGoal = to;
+            if (calm) size = to;
+            run();
+        },
+        openSun(duration) {
             return new Promise((done) => {
-                bloomTween = { from: bloom, to, duration, start: performance.now(), done };
+                opening = { duration: calm ? 1 : duration, start: performance.now(), done };
                 run();
             });
         },
         reset() {
-            bloomTween = null;
-            bloom = title ? 0 : 1;
+            opening = null;
+            size = sizeGoal = 1;
             run();
         },
         handoff() {

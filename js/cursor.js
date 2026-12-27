@@ -50,8 +50,6 @@
         const body = document.body.classList;
         const onWall = !over && !!(target && target.closest('.wall')) && !body.contains('is-viewing');
         document.documentElement.classList.toggle('haze-over', over);
-        // (a pale point can't be seen on a bright button)
-        document.documentElement.classList.toggle('haze-on-bright', over && !!target.closest('.button-main'));
         document.documentElement.classList.toggle('haze-grab', onWall);
     }, { passive: true });
 
