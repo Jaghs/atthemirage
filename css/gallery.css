@@ -4,7 +4,6 @@
    on the screen are there, the wall and everything around it fade in together */
 .gallery-page .wall-plane,
 .gallery-page .site-head,
-.gallery-page .places,
 .gallery-page .credit,
 .gallery-page .wall-hint {
     /* Not quite 0, so the browser draws everything before the fade begins */
@@ -19,7 +18,6 @@
 .gallery-page.is-arrived .wall-plane,
 .gallery-page.is-arrived .site-head,
 .gallery-page.is-arrived .credit,
-.gallery-page.is-arrived .places,
 .gallery-page.is-arrived .wall-hint:not(.is-gone) {
     opacity: 1;
 }
@@ -28,7 +26,6 @@
 .gallery-page.is-settled .wall-plane,
 .gallery-page.is-settled .site-head,
 .gallery-page.is-settled .credit,
-.gallery-page.is-settled .places,
 .gallery-page.is-settled .wall-hint {
     transition-duration: var(--fade);
 }
@@ -36,7 +33,6 @@
 /* While a photo is open there's only the photo and its sky */
 .gallery-page.is-viewing .wall-plane,
 .gallery-page.is-viewing .site-head,
-.gallery-page.is-viewing .places,
 .gallery-page.is-viewing .credit,
 .gallery-page.is-viewing .wall-hint:not(.is-gone) {
     opacity: 0;
@@ -51,6 +47,31 @@
    fades back in */
 .gallery-page.is-arrived .is-switching .wall-plane {
     opacity: 0;
+}
+
+/* The photos, seen through hot air: they come and go by melting (haze.js), so what's
+   on the page itself is only there to be pressed and to be read aloud */
+.haze {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+body:not(.has-haze) .haze,
+.has-haze .tile-photo img {
+    display: none;
+}
+
+.has-haze .tile-photo {
+    box-shadow: none;
+}
+
+.has-haze.gallery-page::before,
+.has-haze.gallery-page::after {
+    display: none;
 }
 
 /* Closing instantly (going back on a phone): nothing animates for a moment */
@@ -138,85 +159,143 @@
     border-radius: 4px;
 }
 
-/* The places: one bar of glass with one highlight that slides to the chosen one */
-.places {
-    position: fixed;
-    z-index: 4;
-    top: calc(env(safe-area-inset-top, 0px) + 16px);
-    left: 50%;
-    translate: -50% 0;
-    max-width: calc(100vw - 460px);
-    border-radius: 999px;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-edge);
-}
-
-.places-list {
-    position: relative;
-    display: flex;
-    height: var(--button);
-    margin: 0 4px;
-    padding: 4px 0;
-    border-radius: 999px;
-    overflow-x: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-}
-
-.places-list::-webkit-scrollbar {
-    display: none;
-}
-
-.places-mark {
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    left: 0;
-    border-radius: 999px; /* its corner follows the bar's: 4 pixels inside it */
-    background: var(--lit);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    transition: translate var(--fold-time) var(--fold), width var(--fold-time) var(--fold);
-}
-
-.places-list button {
-    position: relative;
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 13px;
+/* One word: where the photos are from. It opens the places. */
+.where {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-right: -14px;
+    padding: 14px;
     border: 0;
-    border-radius: 999px;
     background: none;
-    color: var(--muted);
-    font: 500 14px/1 var(--sans);
+    color: var(--ink);
+    font: 500 16px/1 var(--sans);
     letter-spacing: -0.005em;
     cursor: pointer;
-    transition: color var(--fade);
+    scale: 1;
+    transition: scale var(--touch-time) var(--touch);
 }
 
-.places-list button span {
-    color: rgba(244, 240, 234, 0.5);
-    font-size: 12px;
+.where:active {
+    scale: 0.95;
+}
+
+.where-count {
+    color: var(--muted);
+    font-size: 13px;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
 }
 
-.places-list button[aria-pressed="true"] {
-    color: var(--ink);
+.where:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
+    border-radius: 12px;
 }
 
-.places-list button:focus-visible {
+/* ---------- the places: big names on the sky ---------- */
+
+.atlas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 2svh, 24px);
+    padding: calc(env(safe-area-inset-top, 0px) + 64px) 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    opacity: 0;
+    transition: opacity var(--fade);
+}
+
+.atlas[hidden] {
+    display: none;
+}
+
+.is-choosing .atlas {
+    opacity: 1;
+}
+
+.atlas-list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.atlas-list button {
+    position: relative;
+    padding: 0.05em 0.3em 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: clamp(22px, min(7.4svh, 11.6vw), 92px)/1 var(--display);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: opacity var(--fade), color var(--fade);
+}
+
+/* The number hangs beside the name, so the names themselves stay in the middle */
+.atlas-list sup {
+    position: absolute;
+    left: 100%;
+    top: 0.1em;
+    margin-left: -6px;
+    color: var(--muted);
+    font: 13px/1 var(--sans);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.atlas-list button[aria-pressed="true"] {
+    color: var(--red);
+}
+
+/* Pointing at one: the others step back */
+@media (hover: hover) {
+    .atlas-list:hover button:not(:hover) {
+        opacity: 0.28;
+    }
+}
+
+.atlas-list button:focus-visible {
     outline: 2px solid var(--ink);
-    outline-offset: -3px;
+    outline-offset: -2px;
+    border-radius: 12px;
+}
+
+.shuffle {
+    padding: 14px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 500 15px/1 var(--sans);
+    cursor: pointer;
+    transition: color var(--fade);
 }
 
 @media (hover: hover) {
-    .places-list button:hover {
+    .shuffle:hover {
         color: var(--ink);
     }
+}
+
+.shuffle:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
+    border-radius: 12px;
+}
+
+/* While choosing, the wall is gone and can't be pressed by accident */
+.is-choosing .wall {
+    pointer-events: none;
+}
+
+.gallery-page.is-choosing .wall-plane,
+.gallery-page.is-choosing .credit,
+.gallery-page.is-choosing .wall-hint:not(.is-gone) {
+    opacity: 0;
 }
 
 /* ---------- small print ---------- */
@@ -293,12 +372,12 @@
     transition: opacity 0.4s var(--ease), visibility 0s 0.4s;
 }
 
-/* First visit on a phone: a note above the places, shown once */
+/* First visit on a phone: a note at the bottom, shown once */
 .touch-hint {
     position: fixed;
     z-index: 3;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
     margin: 0;
     padding: 13px 18px;
     border-radius: 999px;
@@ -323,7 +402,8 @@
     transform: translate(-50%, 0);
 }
 
-.is-viewing .touch-hint {
+.is-viewing .touch-hint,
+.is-choosing .touch-hint {
     opacity: 0;
 }
 
@@ -443,11 +523,9 @@
     left: 50%;
     bottom: 8px;
     transform: translate(-50%, 4px);
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: #f6f0e8;
-    color: #17111a;
-    font: 500 12px/1.3 var(--sans);
+    color: var(--ink);
+    font: 500 13px/1.3 var(--sans);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -489,9 +567,11 @@
 
 /* ---------- the viewer ---------- */
 
+/* (Said to be a length, so gallery.js can read it in pixels) */
+@property --column { syntax: "<length>"; inherits: true; initial-value: 300px; }
+
 .viewer {
-    --panel-width: clamp(320px, 28vw, 424px); /* the card and the 12 pixels around it */
-    --edge: 28px; /* how far everything in the card stands from its sides */
+    --column: clamp(228px, 23vw, 460px); /* the sky on either side of the photo */
     position: fixed;
     inset: 0;
     z-index: 10;
@@ -533,7 +613,7 @@
     top: 0;
     left: 0;
     bottom: 0;
-    right: var(--panel-width);
+    right: 0;
 }
 
 .viewer.is-zoomed-in .viewer-stage {
@@ -544,7 +624,7 @@
     position: absolute;
     display: block;
     max-width: none;
-    border-radius: 12px;
+    border-radius: 8px;
     transform-origin: 0 0;
     cursor: zoom-in;
     -webkit-user-drag: none;
@@ -594,189 +674,125 @@
     transition: transform var(--fold-time) var(--fold);
 }
 
-/* The details, on a card of glass */
-.viewer-panel {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: calc(var(--panel-width) - 12px);
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: 40px var(--edge) var(--edge);
-    border-radius: 32px;
-    overflow: hidden;
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-edge);
-    transform: translateX(calc(100% + 12px));
-    opacity: 0;
-    /* Leaving: slides and fades at once, finishing before the photo lands */
-    transition: transform var(--fold-time) var(--fold), opacity var(--fade);
-}
-
-.viewer.is-open .viewer-panel {
-    transform: none;
-    opacity: 1;
-    transition: transform var(--big-time) var(--big), opacity var(--fade);
-}
-
-/* In the card's corner: its round edge follows the card's, 10 pixels inside it */
-.viewer-close {
-    position: absolute;
-    z-index: 2;
-    top: 22px;
-    right: 22px;
-    background: var(--lit);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    opacity: 0;
-}
-
-.viewer.is-open .viewer-close {
-    opacity: 1;
-}
-
-.viewer-share,
-.viewer-step {
-    background: var(--lit);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
-.viewer-share {
-    margin-top: 24px;
-}
-
-@media (hover: hover) {
-    .viewer-close:hover,
-    .viewer-share:hover,
-    .viewer-step:hover {
-        background: rgba(255, 255, 255, 0.24);
-    }
-}
-
-/* Thumbnails of every photo, for jumping between them */
-.viewer-strip {
-    display: flex;
-    gap: 8px;
-    margin: 0 calc(-1 * var(--edge));
-    padding: 0 var(--edge);
-    overflow-x: auto;
-    scrollbar-width: none;
-    touch-action: manipulation;
-}
-
-.viewer-strip::-webkit-scrollbar {
-    display: none;
-}
-
-.viewer-strip button {
-    flex: none;
-    width: 56px;
-    height: 72px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    overflow: hidden;
-    background: none;
-    cursor: pointer;
-    opacity: 0.5;
-    scale: 1;
-    transition: scale var(--touch-time) var(--touch), opacity var(--fade);
-}
-
-.viewer-strip button:active {
-    scale: 0.94;
-}
-
-.viewer-strip button[aria-current="true"] {
-    opacity: 1;
-}
-
-.viewer-strip button:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: -2px;
-}
-
-@media (hover: hover) {
-    .viewer-strip button:hover {
-        opacity: 1;
-    }
-}
-
-.viewer-strip img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
+/* The words: bottom left, straight on the sky */
 .viewer-heading {
-    /* A little above the middle, always at the same height, so the title stands
-       still from photo to photo; the reel is pinned to the bottom */
-    margin: clamp(20px, 100svh - 640px, 28svh - 40px) 0 auto;
-}
-
-.viewer-meta {
-    margin: 0 0 12px;
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.4;
+    position: absolute;
+    left: max(var(--side), env(safe-area-inset-left, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side));
+    width: calc(var(--column) - var(--side) * 2);
+    pointer-events: none;
 }
 
 .viewer-title {
-    margin: 0;
-    font-family: var(--display);
-    font-size: clamp(34px, 3vw, 52px);
-    font-weight: normal;
-    line-height: 1;
+    margin: 0 0 14px;
+    font: normal clamp(30px, calc(var(--column) * 0.15), 68px)/0.98 var(--display);
     letter-spacing: 0.01em;
     text-wrap: balance;
 }
 
+.viewer-where,
 .viewer-specs {
-    display: grid;
-    gap: 8px;
-    margin: 16px 0 0;
-    font-size: 15px;
-    line-height: 1.4;
-}
-
-.viewer-specs div {
-    display: grid;
-    grid-template-columns: 92px 1fr;
-    gap: 12px;
-}
-
-.viewer-specs dt {
-    color: var(--muted);
-}
-
-.viewer-specs dd {
     margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+.viewer-specs span {
+    display: block;
+}
+
+.viewer-specs {
+    margin-top: 4px;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
 
-.viewer-foot {
-    display: grid;
-    gap: 16px;
+.viewer-share {
+    margin: 6px 0 -14px -14px;
+    padding: 14px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 500 15px/1 var(--sans);
+    cursor: pointer;
+    pointer-events: auto;
 }
 
-/* The count, with the arrows to the next and previous photo at the other end */
+.viewer-share span {
+    padding-bottom: 3px;
+    border-bottom: 1px solid rgba(244, 240, 234, 0.35);
+    transition: border-color var(--fade);
+}
+
+/* Before and after: bottom right, on the same line */
 .viewer-steps {
+    position: absolute;
+    right: calc(max(var(--side), env(safe-area-inset-right, 0px)) - 10px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--side) - 14px);
     display: flex;
     align-items: center;
-    gap: 8px;
 }
 
 .viewer-count {
-    margin: 0 auto 0 0;
+    min-width: 64px;
+    margin: 0;
     color: var(--muted);
     font-size: 15px;
+    text-align: center;
     font-variant-numeric: tabular-nums;
+}
+
+.viewer-step,
+.viewer-close {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+    scale: 1;
+    transition: scale var(--touch-time) var(--touch), opacity var(--fade), translate var(--touch-time) var(--touch);
+}
+
+.viewer-step svg,
+.viewer-close svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.viewer-step:active,
+.viewer-close:active {
+    scale: 0.88;
+}
+
+.viewer-close {
+    position: absolute;
+    z-index: 2;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    right: calc(max(var(--side), env(safe-area-inset-right, 0px)) - 10px);
+}
+
+@media (hover: hover) {
+    .viewer-share:hover span {
+        border-color: currentColor;
+    }
+
+    .viewer-step[data-step="-1"]:hover {
+        translate: -3px 0;
+    }
+
+    .viewer-step[data-step="1"]:hover {
+        translate: 3px 0;
+    }
 }
 
 @media (hover: none) {
@@ -785,85 +801,52 @@
     }
 }
 
-/* Text changes when moving to another photo */
-.viewer-heading,
-.viewer-count {
-    transition: opacity var(--fade);
+.viewer-share:focus-visible,
+.viewer-step:focus-visible,
+.viewer-close:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
+    border-radius: 12px;
 }
 
-.viewer-panel .is-fading {
+/* All of it is simply there with the photo, and gone with it */
+.viewer-heading,
+.viewer-steps,
+.viewer-close {
+    opacity: 0;
+    transition-property: opacity, scale, translate;
+    transition-duration: var(--fade);
+}
+
+.viewer.is-open .viewer-heading,
+.viewer.is-open .viewer-steps,
+.viewer.is-open .viewer-close {
+    opacity: 1;
+}
+
+/* Text changes when moving to another photo */
+.viewer.is-open .is-fading {
     opacity: 0;
     transition: opacity 0.12s;
 }
 
-/* ---------- screens too narrow for everything in one row ---------- */
-
-@media (max-width: 1439px) {
-    /* The list of places fades out at its end: there's more that way */
-    .places-list {
-        margin-right: 0;
-        padding-right: 28px;
-        -webkit-mask-image: linear-gradient(to left, transparent, #000 40px);
-        mask-image: linear-gradient(to left, transparent, #000 40px);
-    }
-}
-
-@media (max-width: 1180px) {
-    .shuffle {
-        width: var(--button);
-        padding: 0;
-    }
-
-    .shuffle span {
-        display: none;
-    }
-
-    .places {
-        max-width: calc(100vw - 420px);
-    }
-
-    .viewer-specs {
-        font-size: 14px;
-    }
-
-    .viewer-specs div {
-        grid-template-columns: 82px 1fr;
-        gap: 8px;
-    }
+/* Looking closely: nothing but the photo */
+.viewer.is-zoomed-in .viewer-heading,
+.viewer.is-zoomed-in .viewer-steps {
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* ---------- phones and upright tablets ---------- */
 
 @media (orientation: portrait) and (max-width: 1100px) {
-    /* The places at the bottom, under your thumb. They step aside while the wall
-       is moving. */
-    .places {
-        top: auto;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-        max-width: calc(100vw - 24px);
-        transition-property: opacity, translate;
-    }
-
-    .places-list {
-        height: 52px;
-    }
-
-
-    .gallery-page.is-roaming .places {
-        opacity: 0;
-        translate: -50% 8px;
-        pointer-events: none;
-    }
-
     .gallery-page .credit,
     .gallery-page .wall-hint {
         display: none;
     }
 
-    /* The open photo sits on top, its card below; scroll for the reel
-       (gallery.js uses the same test, see "phone") */
+    /* The photo on top, its words below (gallery.js uses the same test, see "phone") */
     .viewer {
-        --edge: 20px;
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: none;
@@ -871,7 +854,6 @@
 
     .viewer-stage {
         position: relative;
-        right: auto;
         width: 100%;
         height: var(--stage-height, 80svh);
         overflow: clip visible; /* the photo coming from the side doesn't widen the page */
@@ -881,26 +863,27 @@
         cursor: default;
     }
 
-    .viewer-panel {
+    .viewer-heading {
         position: relative;
-        top: auto;
-        right: auto;
+        left: auto;
         bottom: auto;
         width: auto;
-        margin: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
-        padding: 20px var(--edge);
-        border-radius: 28px;
-        transform: translateY(24px);
+        margin: 0 16px;
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
     }
 
-    .viewer-heading {
-        margin: 0;
+    .viewer-title {
+        margin-bottom: 10px;
+        font-size: 38px;
+    }
+
+    .viewer-steps {
+        display: none;
     }
 
     .viewer-close {
         position: fixed;
         top: calc(env(safe-area-inset-top, 0px) + 12px);
-        right: max(12px, env(safe-area-inset-right, 0px)); /* in line with the photo */
     }
 }
 
@@ -918,96 +901,54 @@
 
 @media (max-height: 560px) and (orientation: landscape) {
     .site-head {
-        height: 60px;
+        height: 56px;
     }
 
-    .places {
-        top: 8px;
+    /* The names in two rows beside each other */
+    .atlas {
+        padding-top: 52px;
     }
 
-    .viewer {
-        --panel-width: clamp(270px, 34vw, 340px);
-        --edge: 20px;
+    .atlas-list {
+        flex-flow: row wrap;
+        justify-content: center;
+        gap: 6px 34px;
+        max-width: 720px;
     }
 
-    .viewer-panel {
-        gap: 12px;
-        padding-top: 16px;
-        padding-bottom: 14px;
-        border-radius: 28px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: none;
+    .atlas-list button {
+        font-size: min(13svh, 46px);
     }
 
-    .viewer-heading {
-        margin: 0 0 auto;
-        padding-right: 44px; /* clear of the close button */
+    .viewer-title {
+        margin-bottom: 8px;
+        font-size: 28px;
     }
 
-    .viewer-meta,
+    .viewer-where,
     .viewer-specs,
+    .viewer-share,
     .viewer-count {
         font-size: 13px;
     }
 
-    .viewer-meta {
-        margin-bottom: 6px;
-    }
-
-    .viewer-title {
-        font-size: 26px;
-    }
-
-    .viewer-specs {
-        gap: 4px;
-        margin: 10px -44px 0 0;
-    }
-
-    .viewer-specs div {
-        grid-template-columns: 80px 1fr;
-        gap: 8px;
-    }
-
-    .viewer-share {
-        height: 36px;
-        margin-top: 12px;
-        padding: 0 14px;
-        font-size: 13px;
-    }
-
-    .viewer-foot {
-        gap: 8px;
-    }
-
-    .viewer-strip button {
-        width: 40px;
-        height: 52px;
-    }
-
     .viewer-close {
-        top: 18px;
-        right: 18px;
-        width: 36px;
-        height: 36px;
+        top: 6px;
     }
 }
 
 /* ---------- big monitors: the same things, a little bigger ---------- */
 
 @media (min-width: 1800px) and (min-height: 900px) {
-    .viewer {
-        --panel-width: 492px;
-        --edge: 36px;
+    :root {
+        --side: 32px;
     }
 
-    .viewer-meta,
+    .where,
+    .viewer-where,
     .viewer-specs,
+    .viewer-share,
     .viewer-count {
         font-size: 17px;
-    }
-
-    .viewer-specs div {
-        grid-template-columns: 108px 1fr;
     }
 }

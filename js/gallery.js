@@ -17,7 +17,6 @@
     const viewer = document.querySelector('.viewer');
     const stage = viewer.querySelector('.viewer-stage');
     const viewImg = viewer.querySelector('.viewer-img');
-    const strip = viewer.querySelector('.viewer-strip');
     const heading = viewer.querySelector('.viewer-heading');
     const countEl = viewer.querySelector('.viewer-count');
     const closeButton = viewer.querySelector('.viewer-close');
@@ -32,6 +31,9 @@
     // with one letter from another font
     const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+    // Someone who asked their phone to save data gets no more than what's needed
+    const saving = !!(navigator.connection && navigator.connection.saveData);
+
     // Photo files are asked for once; the ones in "ready" can be shown at once
     const asked = new Map(), ready = new Set();
     function fetchPhoto(url) {
@@ -42,6 +44,80 @@
         }
         return asked.get(url);
     }
+
+    // ------------------------------------------------------------------ haze
+
+    // The wall is drawn through hot air (haze.js); plain pictures if that can't be
+    const canvas = document.querySelector('.haze');
+    let haze = null;
+    try { haze = window.createHaze && window.createHaze(canvas); } catch (e) {}
+    document.body.classList.toggle('has-haze', !!haze);
+
+    // Everything on the wall melts into the haze, or comes back out of it, starting
+    // at one point and spreading from there
+    let veil = { from: 1, to: 1, start: 0, takes: 1, spread: 0, x: 0, y: 0 };
+    function melt(to, { takes = 420, spread = 260, x = window.innerWidth / 2, y = window.innerHeight / 2 } = {}) {
+        const now = performance.now();
+        veil = { from: meltAt(veil.x, veil.y, now), to, start: now, takes, spread, x, y };
+    }
+    function meltAt(x, y, now) {
+        const far = Math.hypot(x - veil.x, y - veil.y) / Math.hypot(window.innerWidth, window.innerHeight);
+        const p = Math.min(1, Math.max(0, (now - veil.start - far * veil.spread) / veil.takes));
+        return veil.from + (veil.to - veil.from) * (1 - Math.pow(1 - p, 3));
+    }
+
+    // The light: around the mouse, or in the middle of a touch screen
+    const light = { x: window.innerWidth / 2, y: window.innerHeight * 0.45, r: 0, goal: 0, toX: window.innerWidth / 2, toY: window.innerHeight * 0.45 };
+    if (hovers) {
+        document.addEventListener('pointermove', (event) => {
+            if (event.pointerType !== 'mouse') return;
+            light.toX = event.clientX;
+            light.toY = event.clientY;
+            light.goal = Math.min(620, Math.max(320, window.innerWidth * 0.27));
+        }, { passive: true });
+        document.addEventListener('mouseleave', () => (light.goal = 0));
+    }
+
+    let pullX = 0, pullY = 0, wasX = 0, wasY = 0, wasAt = 0;
+    function drawHaze(now) {
+        const dt = Math.min(50, now - wasAt || 16);
+        wasAt = now;
+        // How fast the wall moves, whoever moves it, softened
+        const x = isSet() ? 0 : offX, y = isSet() ? -wall.scrollTop : offY;
+        const soft = 1 - Math.exp(-dt / 90), clip = (v) => Math.max(-1, Math.min(1, v));
+        pullX += (clip((x - wasX) / dt / 2.6) - pullX) * soft;
+        pullY += (clip((y - wasY) / dt / 2.6) - pullY) * soft;
+        if (Math.abs(x - wasX) + Math.abs(y - wasY) > 4000) pullX = pullY = 0; // it jumped, unseen
+        wasX = x;
+        wasY = y;
+        if (!hovers) {
+            light.toX = window.innerWidth / 2;
+            light.toY = window.innerHeight * 0.45;
+            light.goal = Math.min(window.innerWidth * 0.62, 340);
+        }
+        const near = 1 - Math.exp(-dt / 70);
+        light.x += (light.toX - light.x) * near;
+        light.y += (light.toY - light.y) * near;
+        light.r += (light.goal - light.r) * near * 0.6;
+        const shown = [];
+        const w = window.innerWidth, h = window.innerHeight, set = isSet(), down = set ? -wall.scrollTop : offY;
+        for (const tile of tiles) {
+            const left = tile.x + (set ? 0 : offX) + (cellW - tile.width) / 2;
+            const top = tile.y + down + (cellH - tile.height) / 2;
+            if (left > w + 60 || top > h + 60 || left + tile.width < -60 || top + tile.height < -60) continue;
+            tile.lit += ((tile.over && !dragging ? 1 : 0) - tile.lit) * near;
+            if (tile.lifted) continue;
+            const grow = tile.lit * 0.03;
+            shown.push({
+                left: left - tile.width * grow / 2, top: top - tile.height * grow / 2,
+                width: tile.width * (1 + grow), height: tile.height * (1 + grow),
+                photo: tile.texture, lit: tile.lit, seed: tile.index,
+                melt: meltAt(left + tile.width / 2, top + tile.height / 2, now),
+            });
+        }
+        haze.draw(shown, { time: now / 1000 % 1000, pull: calm ? [0, 0] : [pullX, pullY], light: [light.x, light.y, light.r], ground: Math.min(260, h * 0.27) });
+    }
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce) and (hover: none) and (pointer: coarse)').matches;
 
     // ---------------------------------------------------------------- places
 
@@ -198,26 +274,11 @@
         wall.scrollTop = ORIGIN - offY;
     }
 
-    // On a phone the places at the bottom step aside while the wall is moved by
-    // hand, and come back when it stands still
-    let byHand = false, still = null;
-    ['touchmove', 'wheel'].forEach((type) => wall.addEventListener(type, () => (byHand = true), { passive: true }));
-    function roam() {
-        if (!byHand) return;
-        document.body.classList.add('is-roaming');
-        clearTimeout(still);
-        still = setTimeout(() => {
-            byHand = false;
-            document.body.classList.remove('is-roaming');
-        }, 260);
-    }
-
     wall.addEventListener('scroll', () => {
-        if (isSet()) return roam();
+        if (isSet()) return;
         offX = ORIGIN - wall.scrollLeft;
         offY = ORIGIN - wall.scrollTop;
         dirty = true;
-        roam();
         clearTimeout(resting);
         resting = setTimeout(recentre, 400);
     }, { passive: true });
@@ -292,7 +353,9 @@
             const label = document.createElement('span');
             label.className = 'tile-label';
             tile.append(frame, label);
-            const entry = { el: tile, img, colour, frame, label, index: -1 };
+            const entry = { el: tile, img, colour, frame, label, index: -1, lit: 0, x: 0, y: 0 };
+            frame.addEventListener('pointerenter', (event) => (entry.over = event.pointerType === 'mouse'));
+            frame.addEventListener('pointerleave', () => (entry.over = false));
             tile.addEventListener('click', (event) => {
                 if (suppressClick) {
                     suppressClick = false; // that was the end of a mouse drag
@@ -323,7 +386,9 @@
                 if (tile.col !== col || tile.row !== row) {
                     tile.col = col;
                     tile.row = row;
-                    tile.el.style.transform = `translate(${ORIGIN + col * cellW}px, ${ORIGIN + row * cellH}px)`;
+                    tile.x = col * cellW;
+                    tile.y = row * cellH;
+                    tile.el.style.transform = `translate(${ORIGIN + tile.x}px, ${ORIGIN + tile.y}px)`;
                 }
                 fillTile(tile, photoAt(col, row));
             }
@@ -389,7 +454,9 @@
             const inRow = row === rows - 1 ? list.length - row * cols : cols;
             const left = (window.innerWidth - inRow * cellW) / 2;
             const x = left + (i - row * cols) * cellW;
-            tile.el.style.transform = `translate(${x}px, ${top + row * cellH}px)`;
+            tile.x = x;
+            tile.y = top + row * cellH;
+            tile.el.style.transform = `translate(${x}px, ${tile.y}px)`;
             fillTile(tile, list[i]);
         });
     }
@@ -399,18 +466,30 @@
         const photo = photos[index];
         const size = fit(photo, boxW, boxH);
         tile.index = index;
-        tile.img.src = photo.wall;
-        tile.img.alt = '';
-        if (isSet() && !(navigator.connection && navigator.connection.saveData)) sharpen(tile, photo, index);
-        // The colours are only ever seen by pointing at a photo
-        tile.colour.hidden = !hovers || !photo.colour;
-        if (tile.colour.hidden) tile.colour.removeAttribute('src');
-        else tile.colour.src = photo.small;
+        tile.width = size.width;
+        tile.height = size.height;
         tile.frame.style.width = size.width + 'px';
         tile.frame.style.height = size.height + 'px';
         tile.label.textContent = photo.title;
         tile.el.setAttribute('aria-label', [photo.title, photo.place || photo.group].filter(Boolean).join(', '));
         tile.el.dataset.index = index;
+        if (haze) {
+            tile.texture = haze.load(photo.small);
+            tile.texture.ready.then((there) => there && ready.add(photo.small));
+            // On a place's own page photos are bigger: the sharper copy takes over
+            if (isSet() && !saving) {
+                const better = haze.load(photo.src);
+                better.ready.then((there) => there && tile.index === index && (tile.texture = better));
+            }
+            return;
+        }
+        tile.img.src = photo.wall;
+        tile.img.alt = '';
+        if (isSet() && !saving) sharpen(tile, photo, index);
+        // The colours are only ever seen by pointing at a photo
+        tile.colour.hidden = !hovers || !photo.colour;
+        if (tile.colour.hidden) tile.colour.removeAttribute('src');
+        else tile.colour.src = photo.small;
     }
 
     // On a place's page photos are too big for the wall's tiny copies: those show
@@ -438,6 +517,8 @@
             render();
             dirty = false;
         }
+        // (Behind an open photo, once everything has melted away, it can rest)
+        if (haze && !haze.lost && !(viewerOpen && performance.now() > veil.start + veil.takes + veil.spread + 60)) drawHaze(performance.now());
         requestAnimationFrame(frame);
     }
 
@@ -517,7 +598,7 @@
     // The best copy of a photo that's here already: if nothing else, the small
     // one from the wall. So there's never an empty frame to look at.
     const copies = (photo) => [photo.wall, photo.small, photo.src, photo.large];
-    const bestCopy = (photo) => copies(photo).filter((url) => ready.has(url)).pop() || photo.wall;
+    const bestCopy = (photo) => copies(photo).filter((url) => ready.has(url)).pop() || (haze ? photo.small : photo.wall);
 
     // Shows the open photo, and swaps in the sharper copies as they arrive
     function paint(photo) {
@@ -539,46 +620,21 @@
     // The photo before (-1) or after (1) the open one
     const beside = (side) => list[mod(list.indexOf(current) + side, list.length)];
 
-    // Thumbnails for jumping between photos, in the order the arrows go
-    const thumbs = photos.map((photo, index) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.setAttribute('aria-label', photo.title);
-        const img = document.createElement('img');
-        img.src = photo.small;
-        img.alt = '';
-        img.loading = 'lazy';
-        button.append(img);
-        button.addEventListener('click', () => show(index));
-        return button;
-    });
-    let stripList = null;
-
-    // A mouse wheel turns the reel too
-    strip.addEventListener('wheel', (event) => {
-        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-        event.preventDefault();
-        strip.scrollLeft += event.deltaY;
-    }, { passive: false });
-
     function describe(photo, box) {
-        box.querySelector('.viewer-meta').textContent = photo.date || '';
         const title = box.querySelector('.viewer-title');
         title.textContent = plain(photo.title);
         title.setAttribute('aria-label', photo.title);
+        const say = (where, parts) => (box.querySelector(where).textContent = parts.filter(Boolean).join(' · '));
+        say('.viewer-where', [photo.place || photo.group, photo.date]);
+        // The camera, its settings and who took it: a line each, as far as there is one
         const specs = box.querySelector('.viewer-specs');
         specs.textContent = '';
-        [['Location', photo.place || photo.group], ['Camera', photo.camera], ['Settings', photo.settings], ['Focal length', photo.focal], ['Photo by', photo.credit]]
-            .filter(([, value]) => value)
-            .forEach(([label, value]) => {
-                const row = document.createElement('div');
-                const dt = document.createElement('dt');
-                const dd = document.createElement('dd');
-                dt.textContent = label;
-                dd.textContent = value.replace('ISO ', 'ISO\u00a0'); // stays in one piece
-                row.append(dt, dd);
-                specs.append(row);
-            });
+        [photo.camera, [photo.settings, photo.focal].filter(Boolean).join(' · '), photo.credit && 'Photo by ' + photo.credit].filter(Boolean).forEach((line) => {
+            const part = document.createElement('span');
+            // "ISO 320" stays in one piece, and a line never starts with the dot
+            part.textContent = line.replace(/(ISO|\d) (?=\d|s\b|mm)/g, '$1\u00a0').replace(/ · /g, '\u00a0· ');
+            specs.append(part);
+        });
     }
 
     // An unseen copy of the details, to know how tall a photo's will be before
@@ -598,35 +654,23 @@
         shareLabel.textContent = 'Share';
         describe(photo, heading);
         countEl.textContent = `${list.indexOf(index) + 1} / ${list.length}`;
-        if (stripList !== list) {
-            stripList = list;
-            strip.replaceChildren(...list.map((i) => thumbs[i]));
-        }
-        thumbs.forEach((b, i) => {
-            if (i !== index) return b.removeAttribute('aria-current');
-            b.setAttribute('aria-current', 'true');
-            // Centre this thumbnail in the reel by scrolling the reel sideways only
-            // (scrollIntoView would also scroll the whole view down to the reel)
-            const left = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
-            strip.scrollTo({ left, behavior: viewer.classList.contains('is-open') ? 'smooth' : 'auto' });
-        });
     }
 
     // Where a photo belongs when it's open, measured from the stage's corner
     function restingPlace(photo) {
         if (phone.matches) {
-            // Sized so the whole photo and its title and details fit on one screen;
-            // the reel waits just below
-            // (the details stand in a card, with 20 pixels around them)
-            const pad = 12, above = 68, gap = 12;
-            const room = window.innerHeight - above - gap - detailsHeight(photo) - 40;
+            // Sized so the whole photo, its title and its two lines fit on one screen
+            const pad = 16, above = 68, gap = 24;
+            const room = window.innerHeight - above - gap - detailsHeight(photo) - 24;
             const size = fit(photo, window.innerWidth - pad * 2, Math.max(room, window.innerHeight * 0.35));
             return { left: (window.innerWidth - size.width) / 2, top: above, ...size, stage: above + size.height + gap };
         }
+        // In the middle of the screen, with a column of sky on either side: the words
+        // stand in the left one, the arrows in the right one
         const box = stage.getBoundingClientRect();
-        const pad = Math.max(24, box.width * 0.04);
+        const pad = parseFloat(getComputedStyle(viewer).getPropertyValue('--column')) || 300;
         // On short screens (a phone on its side) the photo uses the full height
-        const padY = window.innerHeight < 560 ? 12 : pad;
+        const padY = window.innerHeight < 560 ? 12 : Math.max(24, window.innerHeight * 0.035);
         const size = fit(photo, box.width - pad * 2, box.height - padY * 2);
         return { left: (box.width - size.width) / 2, top: (box.height - size.height) / 2, ...size };
     }
@@ -697,7 +741,10 @@
         if (closing && land) land();
     }
 
-    const lift = (tile) => tiles.forEach((t) => t.el.classList.toggle('is-lifted', t === tile));
+    const lift = (tile) => tiles.forEach((t) => {
+        t.lifted = t === tile;
+        t.el.classList.toggle('is-lifted', t.lifted);
+    });
 
     function open(tile, { keyboard, reopened } = {}) {
         landNow();
@@ -707,8 +754,10 @@
         current = tile.index;
         const photo = photos[current];
         const from = tile.frame.getBoundingClientRect();
-        const inColour = !tile.colour.hidden && tile.colour.complete && tile.colour.naturalWidth > 0;
+        const inColour = haze ? tile.lit > 0.5 : !tile.colour.hidden && tile.colour.complete && tile.colour.naturalWidth > 0;
         if (inColour && !isSet()) ready.add(photo.small);
+        // The rest of the wall melts away from around it
+        melt(1, { takes: 260, spread: 420, x: from.left + from.width / 2, y: from.top + from.height / 2 });
 
         viewer.hidden = false;
         viewer.scrollTop = 0;
@@ -720,7 +769,7 @@
         makeRoom(place(viewImg, photo));
         viewImg.style.transform = lookLike(from);
         // Starts as it looked on the wall (colour if hovered, b&w otherwise)
-        viewImg.style.filter = inColour && tile.el.matches(':hover') ? 'none' : 'grayscale(1)';
+        viewImg.style.filter = inColour && (haze || tile.el.matches(':hover')) ? 'none' : 'grayscale(1)';
         lift(tile);
         viewImg.getBoundingClientRect(); // apply the starting position before animating
 
@@ -825,6 +874,8 @@
         setSky(placeSky(group));
         hold();
         const tile = returnTile();
+        const home = tile ? tile.frame.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+        melt(0, { takes: 420, spread: 380, x: home.left + home.width / 2, y: home.top + home.height / 2 });
         const finish = () => {
             closing = false;
             viewer.hidden = true;
@@ -959,8 +1010,7 @@
         const edge = x < 30 || x > window.innerWidth - 30;
         if (swipe && swipe.side) letGo(false); // a second finger
         swipe = null;
-        const reel = strip.contains(event.target); // that has a sideways swipe of its own
-        if (event.touches.length !== 1 || edge || reel || pinched() || !viewerOpen || list.length < 2) return;
+        if (event.touches.length !== 1 || edge || pinched() || !viewerOpen || list.length < 2) return;
         endSlide();
         if (land) land();
         swipe = { x, y, dx: 0, side: 0, speed: 0, at: performance.now() };
@@ -1081,7 +1131,6 @@
         if (isSet()) describePlace();
         measure();
         buildTiles();
-        markPlace(true);
         if (isSet()) wall.scrollTo(0, 0);
         else applyScroll();
         render();
@@ -1096,52 +1145,85 @@
 
     // --------------------------------------------------------- places filter
 
-    const placesList = document.querySelector('.places-list');
-    const placesMark = placesList.querySelector('.places-mark');
-
-    ['all', ...groupNames].forEach((name) => {
+    // One word at the top says where the photos are from. Pressing it melts the wall
+    // away and opens the places: big names on the sky, which takes the colours of
+    // the one that's pointed at.
+    const whereButton = document.querySelector('.where');
+    const atlas = document.querySelector('.atlas');
+    const atlasList = atlas.querySelector('.atlas-list');
+    const nameOf = (name) => (name === 'all' ? 'Everywhere' : name);
+    const placeButtons = ['all', ...groupNames].map((name) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.group = name;
-        const count = document.createElement('span');
+        const word = document.createElement('span');
+        word.textContent = plain(nameOf(name));
+        const count = document.createElement('sup');
         count.textContent = name === 'all' ? photos.length : countOf(name);
-        button.append(name === 'all' ? 'Everywhere' : name, count);
-        button.addEventListener('click', () => choose(name));
-        placesList.append(button);
+        button.append(word, count);
+        const point = () => setSky(placeSky(name));
+        button.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && point());
+        button.addEventListener('focus', point);
+        button.addEventListener('click', () => closeAtlas(name));
+        atlasList.append(button);
+        return button;
     });
-    const placeButtons = [...placesList.querySelectorAll('button')];
+    atlasList.addEventListener('pointerleave', () => atlasOpen && setSky(placeSky(chosen)));
 
-    // One highlight, which slides to the place that's chosen
-    function markPlace(atOnce) {
+    function markPlace() {
         placeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === chosen)));
-        const on = placeButtons.find((b) => b.dataset.group === chosen);
-        if (atOnce) placesMark.style.transition = 'none';
-        placesMark.style.width = on.offsetWidth + 'px';
-        placesMark.style.translate = on.offsetLeft + 'px 0';
-        if (atOnce) {
-            placesMark.getBoundingClientRect();
-            placesMark.style.transition = '';
-        }
-        placesList.scrollTo({ left: on.offsetLeft - (placesList.clientWidth - on.offsetWidth) / 2, behavior: atOnce ? 'auto' : 'smooth' });
+        whereButton.querySelector('.where-name').textContent = nameOf(chosen);
+        whereButton.querySelector('.where-count').textContent = chosen === 'all' ? photos.length : countOf(chosen);
+        whereButton.setAttribute('aria-label', `Places, now ${nameOf(chosen)}`);
         hint.textContent = chosen === 'all' ? 'Drag to explore' : '';
     }
 
-    // Left and right go through the places; a mouse wheel turns the list
-    placesList.addEventListener('keydown', (event) => {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    let atlasOpen = false, atlasGone = null;
+    function openAtlas() {
+        if (atlasOpen || viewerOpen) return;
+        landNow();
+        atlasOpen = true;
+        clearTimeout(atlasGone);
+        atlas.hidden = false;
+        atlas.getBoundingClientRect(); // so it can fade in
+        document.body.classList.add('is-choosing');
+        whereButton.setAttribute('aria-expanded', 'true');
+        velX = velY = 0;
+        melt(1, { takes: 260, spread: 300, x: window.innerWidth, y: 0 });
+        placeButtons.find((b) => b.dataset.group === chosen).focus({ preventScroll: true, focusVisible: false });
+    }
+
+    // With a place: that's where it goes. Without: everything as it was.
+    function closeAtlas(name) {
+        if (!atlasOpen) return;
+        atlasOpen = false;
+        document.body.classList.remove('is-choosing');
+        whereButton.setAttribute('aria-expanded', 'false');
+        atlasGone = setTimeout(() => (atlas.hidden = true), 220);
+        if (name && name !== chosen) choose(name);
+        else {
+            setSky(placeSky(chosen));
+            melt(0, { x: window.innerWidth, y: 0 });
+        }
+        whereButton.focus({ preventScroll: true, focusVisible: false });
+    }
+
+    whereButton.addEventListener('click', () => (atlasOpen ? closeAtlas() : openAtlas()));
+    atlas.addEventListener('click', (event) => event.target.closest('button') || closeAtlas());
+    document.addEventListener('keydown', (event) => {
+        if (!atlasOpen) return;
+        if (event.key === 'Escape') closeAtlas();
+        // Up and down go through the places
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
         if (!step) return;
         event.preventDefault();
         placeButtons[mod(placeButtons.indexOf(document.activeElement) + step, placeButtons.length)].focus();
     });
-    placesList.addEventListener('wheel', (event) => {
-        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-        event.preventDefault();
-        placesList.scrollLeft += event.deltaY;
-    }, { passive: false });
 
     // Deals the photos again
     document.querySelector('.shuffle').addEventListener('click', () => {
         if (viewerOpen) return;
+        closeAtlas();
         change(() => {
             for (let i = list.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
@@ -1180,13 +1262,14 @@
         changing = what;
         if (waiting) return;
         landNow();
-        byHand = false;
         wall.classList.add('is-switching');
+        melt(1, { takes: 220, spread: 120 });
         setTimeout(() => {
             changing();
             changing = null;
+            melt(0, { takes: 560, spread: 520 });
             requestAnimationFrame(() => wall.classList.remove('is-switching'));
-        }, 200);
+        }, 260);
     }
 
     function choose(name) {
@@ -1220,9 +1303,7 @@
     // The letters of the names are measured again once the fonts are there
     if (document.fonts) {
         document.fonts.ready.then(() => {
-            markPlace(true);
-            if (!isSet()) return;
-            layOut();
+            if (isSet()) layOut();
         });
     }
 
@@ -1263,7 +1344,7 @@
     if (isSet()) wall.scrollTo(0, 0);
     else applyScroll();
     render();
-    markPlace(true);
+    markPlace();
 
     // A shared photo link (gallery#photo-family-mart): the wall arrives with that
     // photo in the middle, and then it opens
@@ -1277,11 +1358,14 @@
     // Arriving: keep showing only the moving sky until every photo on the screen is
     // ready, then fade the whole wall in as one (a single cheap fade, rather than
     // dozens of photos animating while they load). The others follow by themselves.
-    const prepared = Promise.all(tiles.filter(onScreen).map((tile) => tile.img.decode().catch(() => {})));
+    const prepared = Promise.all(tiles.filter(onScreen).map((tile) => (haze ? tile.texture.ready : tile.img.decode().catch(() => {}))));
+    const handing = haze && setInterval(() => haze.take(3), 16);
     const atLeast = new Promise((resolve) => setTimeout(resolve, 150));
     const atMost = new Promise((resolve) => setTimeout(resolve, 4000));
     Promise.race([Promise.all([prepared, atLeast]), atMost]).then(() => {
         dirty = true;
+        clearInterval(handing);
+        melt(0, { takes: 900, spread: 900 });
         requestAnimationFrame(frame);
         requestAnimationFrame(() => {
             wall.classList.add('is-in');
@@ -1293,7 +1377,8 @@
             else showTouchHint();
         });
         // The rest of the wall, quietly, so there's never a gap however fast it's moved
-        if (!navigator.connection || !navigator.connection.saveData) {
+        if (haze && !saving) photos.forEach((photo) => haze.load(photo.small));
+        else if (!saving) {
             photos.forEach((photo) => {
                 const img = new Image();
                 img.fetchPriority = 'low';
