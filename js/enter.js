@@ -1,5 +1,5 @@
-// The way in: a sun under the title. Pressed, it swells until it fills the screen,
-// and what's inside it is the gallery's sky, so the gallery simply carries on.
+// "Enter": the title dissolves into the sky while the ribbon blooms out to fill
+// the screen, then the gallery opens with the ribbon carrying on where it left off.
 (function () {
     const link = document.querySelector('.enter');
     if (!link) return;
@@ -8,7 +8,7 @@
     const live = location.hostname.endsWith('atthemirage.com');
     if (!live) link.setAttribute('href', 'gallery.html');
 
-    const DURATION = 1000;
+    const DURATION = 1000; // matches the dissolve animation in styles.css
     // The version tag added when the site is published (see site.yml), so the
     // gallery's files are fetched ahead of time under the same name the gallery uses
     const script = document.currentScript;
@@ -20,28 +20,11 @@
         if (!window.mirage) return; // no animated background: just follow the link
         event.preventDefault();
         document.body.classList.add('is-leaving');
-        window.mirage.openSun(DURATION).then(() => {
+        window.mirage.bloomTo(1, DURATION).then(() => {
             window.mirage.handoff();
             window.location.href = link.href;
         });
     });
-
-    // It answers at once: bigger when it's pointed at, a bit smaller when pressed
-    let over = false;
-    const swell = (to) => window.mirage && window.mirage.swell(to);
-    link.addEventListener('pointerenter', (event) => {
-        over = event.pointerType === 'mouse';
-        if (over) swell(1.12);
-    });
-    link.addEventListener('pointerleave', () => {
-        over = false;
-        swell(1);
-    });
-    link.addEventListener('pointerdown', () => swell(0.94));
-    link.addEventListener('pointerup', () => swell(over ? 1.12 : 1));
-    link.addEventListener('pointercancel', () => swell(1));
-    link.addEventListener('focus', () => link.matches(':focus-visible') && swell(1.12));
-    link.addEventListener('blur', () => swell(1));
 
     // As soon as the splash page has loaded, quietly fetch what the gallery needs
     // (its page, styles, code and the wall's tiny photos) so it opens from the cache.
